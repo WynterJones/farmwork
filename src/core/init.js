@@ -23,12 +23,13 @@ function buildStarterChecklist(name, stack) {
 - [ ] All tool input schemas validated with strict types and clear descriptions
 - [ ] Tool failures return structured \`isError\` responses without crashing the server
 `;
-  } else if (stack === "vite-react" || stack === "next" || stack === "react" || stack === "vite") {
+  } else if (stack === "vite-react" || stack === "next" || stack === "react" || stack === "vite" || stack === "static-web" || stack === "html") {
     stackSection = `
 ## Frontend & UX
 - [ ] Client environment variables properly scoped (no secrets exposed to browser bundle)
 - [ ] Responsive layout & keyboard accessibility verified
 - [ ] Error boundary, loading, and empty states handled cleanly
+- [ ] Self-hosted Plausible analytics (\`stats.wynter.ai\`) added & registered via \`wynter-analytics add <host>\` (for \`*.wynter.ai\` sites)
 `;
   } else if (stack === "rails" || stack === "ruby") {
     stackSection = `
@@ -36,6 +37,7 @@ function buildStarterChecklist(name, stack) {
 - [ ] Database migrations reversible and indexed for key query paths
 - [ ] N+1 queries and unpermitted parameters checked on hot endpoints
 - [ ] Static analysis (RuboCop / Brakeman) clean
+- [ ] Self-hosted Plausible analytics (\`stats.wynter.ai\`) added & registered via \`wynter-analytics add <host>\` (for \`*.wynter.ai\` sites)
 `;
   }
 
@@ -141,6 +143,7 @@ Uses **Farmwork v3** (\`.mcp.json\` → \`farmwork mcp\`), **Beads** (\`.beads/\
 4. **Maintain \`justfile\`:** Run \`just --list\` / \`just check\`; update \`justfile\` whenever scripts change.
 5. **Explicit state machines:** Avoid boolean flag explosions (\`isLoading\`/\`isError\`/\`isSaving\`) and loose status strings. Model lifecycles with native language types/enums and guarded transitions — no state-machine library required.
 6. **Verify before shipping:** Run \`farmwork_gates\` (lint, test, build, security), keep modules under 700 lines, preserve "why" comments, plant tangents in \`_AUDIT/GARDEN.md\`, and refresh \`_AUDIT/FARMHOUSE.md\` with \`farmwork_audit\`.
+7. **Wynter Analytics:** Any web app on \`wynter.ai\` / \`*.wynter.ai\` must include \`<script defer data-domain="<host>,all.wynter.ai" src="https://stats.wynter.ai/js/script.outbound-links.tagged-events.js"></script>\` in \`<head>\` (allowing \`https://stats.wynter.ai\` in CSP) and register \`<host>\` with \`wynter-analytics add <host>\`.
 
 ## Commands (\`${detected.stack}\`)
 - **Justfile:** \`just --list\` · \`just check\` · \`just ready\`
