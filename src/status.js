@@ -7,6 +7,7 @@ import {
   runSecurityScan,
   getBeadsState,
   initBeads,
+  analyzeLaneOverlaps,
   detectJustfile,
   initJustfile,
   runJustRecipe,
@@ -212,8 +213,10 @@ export async function beadsCmd(options = {}) {
   }
 
   const state = getBeadsState(cwd, { includeIssues: true });
+  const readyTasks = state.ready.filter((i) => i.issue_type !== "epic");
+  const lanes = readyTasks.length > 0 ? analyzeLaneOverlaps(readyTasks) : null;
   if (options.json) {
-    console.log(JSON.stringify(state, null, 2));
+    console.log(JSON.stringify({ ...state, lanes }, null, 2));
     return;
   }
 
@@ -241,6 +244,9 @@ export async function beadsCmd(options = {}) {
       const p = issue.priority !== undefined ? `P${issue.priority}` : "";
       const kind = issue.issue_type || "task";
       farmTerm.info(`[${issue.id}] (${p} ${kind}) ${issue.title}`);
+    }
+    if (lanes && (lanes.parallelSafeCount >= 2 || lanes.overlaps.length > 0)) {
+      farmTerm.kv("Orchestration", lanes.recommendation);
     }
   }
   console.log("");

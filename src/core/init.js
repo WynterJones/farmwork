@@ -142,7 +142,7 @@ Uses **Farmwork v3** (\`.mcp.json\` → \`farmwork mcp\`), **Beads** (\`.beads/\
 3. **Plan first:** Save non-trivial specs to \`_PLANS/\` via \`farmwork_plan\` (\`create\`) and confirm before large edits.
 4. **Maintain \`justfile\`:** Run \`just --list\` / \`just check\`; update \`justfile\` whenever scripts change.
 5. **Explicit state machines:** Avoid boolean flag explosions (\`isLoading\`/\`isError\`/\`isSaving\`) and loose status strings. Model lifecycles with native language types/enums and guarded transitions — no state-machine library required.
-6. **Verify before shipping:** Run \`farmwork_gates\` (lint, test, build, security), keep modules under 700 lines, preserve "why" comments, plant tangents in \`_AUDIT/GARDEN.md\`, and refresh \`_AUDIT/FARMHOUSE.md\` with \`farmwork_audit\`.
+6. **Verify before shipping:** Run \`farmwork_gates\` (lint, test, build, security), verify non-trivial diffs in a fresh read-only subagent, only parallelize strictly disjoint \`lanes\` (\`farmwork://standards\`), keep modules under 700 lines, preserve "why" comments, plant tangents in \`_AUDIT/GARDEN.md\`, and refresh \`_AUDIT/FARMHOUSE.md\` with \`farmwork_audit\`.
 7. **Wynter Analytics:** Any web app on \`wynter.ai\` / \`*.wynter.ai\` must include \`<script defer data-domain="<host>,all.wynter.ai" src="https://stats.wynter.ai/js/script.outbound-links.tagged-events.js"></script>\` in \`<head>\` (allowing \`https://stats.wynter.ai\` in CSP) and register \`<host>\` with \`wynter-analytics add <host>\`.
 
 ## Commands (\`${detected.stack}\`)

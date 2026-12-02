@@ -4,6 +4,7 @@ import { spawnSync } from "child_process";
 import { assertWritableV3, isBeadsAvailable, isJustAvailable, resolveProjectPath } from "./shared.js";
 import { detectProject } from "./detect.js";
 import { completeChecklistForBeads } from "./checklist.js";
+import { analyzeLaneOverlaps, formatLaneMetadata } from "./lanes.js";
 
 /* ============================================================================
    Justfile Command Runner Integration (https://just.systems)
@@ -419,7 +420,7 @@ export function initBeads(cwd, { prefix = null } = {}) {
 
 export function runBeadsAction(
   cwd,
-  { action = "status", id, title, type = "task", priority = 2, description, parent, status, assignee, reason, blockerId, prefix, limit } = {},
+  { action = "status", id, title, type = "task", priority = 2, description, parent, status, assignee, reason, blockerId, prefix, limit, lane, paths } = {},
 ) {
   const dir = resolveProjectPath(cwd);
   const cleanAction = String(action || "status").trim().toLowerCase();
@@ -427,7 +428,9 @@ export function runBeadsAction(
   if (cleanAction === "status") return getBeadsState(dir, { includeIssues: false });
   if (cleanAction === "ready") {
     const state = getBeadsState(dir, { includeIssues: true });
-    return { installed: state.installed, initialized: state.initialized, summary: state.summary, ready: state.ready };
+    const readyTasks = state.ready.filter((i) => i.issue_type !== "epic");
+    const lanes = readyTasks.length > 0 ? analyzeLaneOverlaps(readyTasks) : null;
+    return { installed: state.installed, initialized: state.initialized, summary: state.summary, ready: state.ready, lanes };
   }
   if (cleanAction === "list") {
     if (!fs.existsSync(path.join(dir, ".beads"))) return getBeadsState(dir, { includeIssues: false });
@@ -451,7 +454,9 @@ export function runBeadsAction(
     const cleanTitle = String(title || "").trim();
     if (!cleanTitle) throw new Error("Issue title is required for beads create.");
     const args = ["create", cleanTitle, "-t", String(type || "task"), "-p", String(Number.isFinite(Number(priority)) ? Number(priority) : 2)];
-    if (description) args.push("--description", String(description));
+    const laneMeta = formatLaneMetadata({ lane, paths });
+    const fullDescription = [String(description || "").trim(), laneMeta].filter(Boolean).join("\n");
+    if (fullDescription) args.push("--description", fullDescription);
     if (parent) args.push("--parent", String(parent));
     const res = runBdJson(dir, args, 8000);
     if (!res.ok) throw new Error(`bd create failed: ${(res.stderr || res.stdout).trim()}`);

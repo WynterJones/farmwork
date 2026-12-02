@@ -2,7 +2,7 @@ import fs from "fs-extra";
 import path from "path";
 import { execSync, spawnSync } from "child_process";
 
-export const VERSION = "3.3.0";
+export const VERSION = "3.4.0";
 
 export const IGNORED_DIRS = new Set([
   "node_modules",
@@ -94,6 +94,12 @@ export const FARMWORK_STANDARDS_MD = `# Farmwork v3 Agent Standards
 6. **Keep Modules Small & Honest** — Split files before they turn into monoliths (>700 lines), remove dead code and debug noise, and preserve comments that explain *why* a non-obvious decision exists.
 7. **Verify Gates Before Shipping** — Run \`farmwork_gates\` (lint, test, build, security) on the current commit before claiming work is done.
 8. **Keep \`AGENTS.md\` Lean & Capture Tangents** — Keep repo instructions concise (<180 lines) and plant out-of-scope ideas in \`_AUDIT/GARDEN.md\` (\`farmwork_garden\`) instead of expanding the current diff.
+
+## Agent Orchestration Contracts (Single-Thread by Default)
+1. **Default to 1 Thread:** Keep small bug fixes, tight edits, and sequential/coupled tasks in a single thread. Parallelizing coupled steps or editing overlapping files degrades accuracy.
+2. **Builder + Verifier (Pattern 1):** For non-trivial changes, separate writing from review — invoke a fresh, read-only verifier subagent (\`verify\` / \`ship\` prompts) to check \`git diff\` against \`_PLANS/<SLUG>.md\` alongside \`farmwork_gates\`.
+3. **Split Work into Lanes (Pattern 2):** When a plan spans truly independent folders/modules, declare disjoint \`lanes\` (\`name\`, \`paths\`, \`steps\`) in \`farmwork_plan\`, check \`farmwork_beads\` (\`action: "ready"\`) for \`parallelSafeGroups\` before fanning out, and run an integration pass + \`farmwork_gates\` after merge.
+4. **Team of Reviewers (Pattern 5):** For large changes or deep audits, run 4 parallel read-only single-lens reviewers (\`security\`, \`performance\`, \`accessibility\`, \`code-quality\`) via \`inspect\` so each saves its own \`_AUDIT/<PILLAR>.md\`.
 `;
 
 export function todayISO() {

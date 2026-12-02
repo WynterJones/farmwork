@@ -146,6 +146,50 @@ test("MCP server speaks valid JSON-RPC over stdio with 8 tools and zero stdout b
   assert.equal(perfSaved.saved.path, "_AUDIT/PERFORMANCE.md");
   assert.equal(perfSaved.saved.score, 8.6);
 
+  // Prompts list (8 workflow prompts including verify & updated inspect/plan/ship)
+  send({ jsonrpc: "2.0", id: 9, method: "prompts/list", params: {} });
+  const promptsResp = await waitForId(9);
+  const promptNames = promptsResp.result.prompts.map((p) => p.name).sort();
+  assert.deepEqual(promptNames, [
+    "audit",
+    "inspect",
+    "new-ideas",
+    "performance",
+    "plan",
+    "security",
+    "ship",
+    "verify",
+  ]);
+
+  // Orchestration contracts inside farmwork://standards resource
+  send({ jsonrpc: "2.0", id: 10, method: "resources/read", params: { uri: "farmwork://standards" } });
+  const stdResp = await waitForId(10);
+  const stdText = stdResp.result.contents[0].text;
+  assert.match(stdText, /Agent Orchestration Contracts/i);
+  assert.match(stdText, /Builder \+ Verifier/i);
+  assert.match(stdText, /Team of Reviewers/i);
+
+  // farmwork_plan with disjoint lanes returns deterministic laneAnalysis
+  send({
+    jsonrpc: "2.0",
+    id: 11,
+    method: "tools/call",
+    params: {
+      name: "farmwork_plan",
+      arguments: {
+        action: "create",
+        title: "Split Lane Feature",
+        lanes: [
+          { name: "ui", paths: ["web/"], steps: ["Update components"] },
+          { name: "api", paths: ["server/"], steps: ["Add route"] },
+        ],
+      },
+    },
+  });
+  const lanePlan = JSON.parse((await waitForId(11)).result.content[0].text);
+  assert.equal(lanePlan.laneAnalysis.mode, "parallel_lanes");
+  assert.equal(lanePlan.laneAnalysis.parallelSafeCount, 2);
+
   child.kill();
   fs.removeSync(dir);
 });

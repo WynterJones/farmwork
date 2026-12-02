@@ -64,22 +64,22 @@ Or in **Gemini CLI** (`~/.gemini/settings.json`) / **Codex** (`~/.codex/config.t
 | `farmwork_status` | Deterministic health score (0–10), pillar scores, Beads summary, Justfile recipes, stack, test count, gates, checklist %, garden, plans, git state |
 | `farmwork_audit` | Age Idea Garden, scan code/state-machine hotspots & refresh `_AUDIT/FARMHOUSE.md`, OR run/save lazy pillar audits (`security`, `performance`, `accessibility`, `code-quality`) |
 | `farmwork_gates` | Run detected `lint`, `test`, `build`, and local `security` secrets check, recording commit SHA so gates detect staleness |
-| `farmwork_beads` | **For agents:** granular task & dependency execution tracker via [Beads](https://beads.gascity.com/) (`status`, `ready`, `list`, `create`, `claim`, `update`, `close`, `dep`, `sync`, `init`) |
+| `farmwork_beads` | **For agents:** granular task & dependency execution tracker via [Beads](https://beads.gascity.com/) (`status`, `ready` with deterministic `lanes` overlap analysis, `list`, `create` with `lane`/`paths`, `claim`, `update`, `close`, `dep`, `sync`, `init`) |
 | `farmwork_just` | Inspect, run, or generate a maintained [Justfile](https://just.systems/man/en/) (`list`, `run`, `init`) |
 | `farmwork_checklist` | **For humans:** concise big-picture checklist (<=30 items: standards, big plans, future roadmap) with `list`, `complete`, `pending`, `skip`, `add`, and `link` (connects to Beads) |
 | `farmwork_garden` | `list`, `plant`, or `compost` pre-plan ideas in `_AUDIT/GARDEN.md` (lazily creates `_AUDIT/COMPOST.md`) |
-| `farmwork_plan` | `list`, `create` (adds one concise big-plan item to `_AUDIT/CHECKLIST.md`), `to-beads` (breaks steps into granular Beads tasks & links the epic back to the checklist), or `complete` |
+| `farmwork_plan` | `list`, `create` (supports optional disjoint `lanes` and adds one concise big-plan item to `_AUDIT/CHECKLIST.md`), `to-beads` (breaks steps/lanes into Beads tasks with intra-lane deps & links the epic back to the checklist), or `complete` |
 
 ### 6 Live Resources
-- `farmwork://standards` — Universal agent engineering standards
+- `farmwork://standards` — Universal agent engineering standards + orchestration contracts
 - `farmwork://farmhouse` — `_AUDIT/FARMHOUSE.md`
 - `farmwork://checklist` — `_AUDIT/CHECKLIST.md`
 - `farmwork://garden` — `_AUDIT/GARDEN.md`
 - `farmwork://compost` — `_AUDIT/COMPOST.md`
 - `farmwork://justfile` — Maintained `justfile` recipes
 
-### 7 Workflow Prompts
-`audit`, `inspect`, `security`, `performance`, `plan`, `new-ideas`, and `ship` — exposed natively via MCP so you never copy-paste slash-command files across tools.
+### 8 Workflow Prompts
+`audit`, `inspect` (Team of Reviewers), `verify` (Builder + Verifier), `security`, `performance`, `plan` (Work Lanes), `new-ideas`, and `ship` — exposed natively via MCP so you never copy-paste slash-command files across tools.
 
 ---
 
@@ -141,6 +141,12 @@ Farmwork v3 **never auto-updates or modifies past Farmwork v1/v2 projects**.
 
 ---
 
+## What's New in v3.4.0
+
+- **Deterministic Work Lanes & Overlap Guard (`farmwork_plan` & `farmwork_beads`):** Plans can declare disjoint `lanes` (`name`, `paths`, `steps`). `to-beads` creates lane-scoped child tasks with automatic intra-lane sequential dependencies, and `farmwork_beads` (`ready`) analyzes path overlaps deterministically (`parallel_lanes` vs. `single_thread`) so agents never accidentally parallelize overlapping edits.
+- **Builder + Verifier (`verify` & `ship` prompts):** Added a dedicated `verify` MCP prompt and upgraded `ship` to verify non-trivial diffs against `_PLANS/*.md` in a fresh read-only subagent thread alongside `farmwork_gates`.
+- **Team of Reviewers (`inspect` prompt):** Upgraded `inspect` to fan out 4 parallel read-only single-lens reviewers (`security`, `performance`, `accessibility`, `code-quality`) instead of mixing all four lenses in one thread, plus orchestration defaults in `farmwork://standards`.
+
 ## What's New in v3.3.0
 
 - **State Machine Auditing Built Into Audits:** `farmwork audit`, `farmwork doctor`, `farmwork_audit` (`code-quality`), and the Local Viewer now detect implicit state machines (boolean flag explosions like `isLoading`/`isSaving`/`isError`, loose status string mutations without transition guards) and recommend **native language constructs first** (TS discriminated unions, Rails `enum` + guarded transitions, Rust/Python/Go enums) — no state-machine library required.
@@ -165,9 +171,9 @@ just check       # Run all gates via maintained justfile
 
 Architecture layout:
 - `bin/farmwork.js` — CLI entrypoint (`init`, `mcp`, `view`, `status`, `audit`, `gates`, `security`, `beads`, `just`, `doctor`)
-- `src/core/` — Modular engine (`shared`, `detect`, `checklist`, `markdown`, `tooling`, `scanners`, `audit`, `init`) re-exported via `src/core.js`
+- `src/core/` — Modular engine (`shared`, `detect`, `checklist`, `lanes`, `markdown`, `tooling`, `scanners`, `audit`, `init`) re-exported via `src/core.js`
 - `src/viewer/` — Zero-dependency Local Farm Viewer (HTTP server in `src/viewer.js`, styles, explicit client route state machine, accessible views/tabs)
-- `src/mcp.js` — Stdio MCP server exposing 8 deterministic tools, 6 live resources, and 7 workflow prompts
+- `src/mcp.js` — Stdio MCP server exposing 8 deterministic tools, 6 live resources, and 8 workflow prompts
 
 ---
 

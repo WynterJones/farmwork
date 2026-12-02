@@ -233,7 +233,7 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
     "farmwork_plan",
     {
       description:
-        "Manage big-picture implementation plans in _PLANS/. Actions: 'list', 'create' (saves _PLANS/<SLUG>.md, graduates matching GARDEN.md idea, and adds one concise item to _AUDIT/CHECKLIST.md under 'Big Plans & Future Roadmap'), 'to-beads' (idempotently creates a Beads epic + granular child tasks for agents and links the epic ID back to the checklist item), or 'complete' (marks both the plan and its linked checklist item Complete).",
+        "Manage big-picture implementation plans in _PLANS/. Actions: 'list', 'create' (saves _PLANS/<SLUG>.md with optional disjoint `lanes`, graduates matching GARDEN.md idea, and adds one concise item to _AUDIT/CHECKLIST.md under 'Big Plans & Future Roadmap'), 'to-beads' (idempotently creates a Beads epic + granular child tasks for agents, wiring sequential intra-lane deps when `## Work Lanes` is present, and links the epic ID back to the checklist item), or 'complete' (marks both the plan and its linked checklist item Complete).",
       inputSchema: {
         action: z.enum(["list", "create", "complete", "to-beads"]).default("list"),
         title: z.string().optional().describe("Plan title (for create)"),
@@ -242,6 +242,16 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
         approach: z.string().optional().describe("Technical architecture and tradeoffs (for create)"),
         files: z.array(z.string()).optional().describe("Files expected to be modified (for create)"),
         steps: z.array(z.string()).optional().describe("Ordered implementation steps (for create)"),
+        lanes: z
+          .array(
+            z.object({
+              name: z.string().describe("Lane name (e.g. 'frontend', 'api', 'docs')"),
+              paths: z.array(z.string()).describe("Disjoint file/folder paths owned exclusively by this lane"),
+              steps: z.array(z.string()).optional().describe("Ordered steps inside this lane"),
+            }),
+          )
+          .optional()
+          .describe("Optional disjoint work lanes for safe parallel execution (only when parts do not touch overlapping paths)"),
         risks: z.array(z.string()).optional().describe("Key risks and verification criteria (for create)"),
         fromIdea: z.string().optional().describe("Optional GARDEN.md idea title being graduated (for create)"),
         addToChecklist: z
@@ -251,13 +261,13 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
         projectPath: z.string().optional().describe("Path to the project directory"),
       },
     },
-    async ({ action, title, plan, summary, approach, files, steps, risks, fromIdea, addToChecklist, projectPath }) => {
+    async ({ action, title, plan, summary, approach, files, steps, lanes, risks, fromIdea, addToChecklist, projectPath }) => {
       try {
         const dir = resolveDir(projectPath);
         if (action === "list") return jsonResult({ plans: listPlans(dir) });
         if (action === "create") {
           return jsonResult(
-            createPlan(dir, { title, summary, approach, files, steps, risks, fromIdea, addToChecklist }),
+            createPlan(dir, { title, summary, approach, files, steps, lanes, risks, fromIdea, addToChecklist }),
           );
         }
         if (action === "to-beads") {
@@ -274,7 +284,7 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
     "farmwork_beads",
     {
       description:
-        "Agent-facing granular task & dependency execution tracker via Beads (`bd`). Use Beads for all detailed task breakdowns, subtasks, blockers, and execution progress (keep _AUDIT/CHECKLIST.md concise for humans and link top-level epics via `farmwork_checklist` action='link'). Closing an epic linked from the checklist (`beads: <id>`) checks off that big-plan item automatically. Actions: 'status', 'ready', 'list', 'create', 'claim', 'update', 'close', 'dep', 'sync', or 'init'.",
+        "Agent-facing granular task & dependency execution tracker via Beads (`bd`). Use Beads for all detailed task breakdowns, subtasks, blockers, and execution progress (keep _AUDIT/CHECKLIST.md concise for humans and link top-level epics via `farmwork_checklist` action='link'). Closing an epic linked from the checklist (`beads: <id>`) checks off that big-plan item automatically. Calling `ready` also runs deterministic path-overlap analysis (`lanes`) so agents know what can safely run in parallel vs. 1 thread. Actions: 'status', 'ready', 'list', 'create', 'claim', 'update', 'close', 'dep', 'sync', or 'init'.",
       inputSchema: {
         action: z
           .enum(["status", "ready", "list", "create", "claim", "update", "close", "dep", "sync", "init"])
@@ -284,6 +294,8 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
         type: z.enum(["task", "bug", "feature", "epic", "chore"]).optional().describe("Issue type (for create or list filter)"),
         priority: z.number().int().min(0).max(4).optional().describe("Priority 0 (critical) to 4 (backlog)"),
         description: z.string().optional().describe("Issue description (for create)"),
+        lane: z.string().optional().describe("Optional work lane owner name (for create)"),
+        paths: z.array(z.string()).optional().describe("Optional disjoint file/folder paths owned by this task (for create)"),
         parent: z.string().optional().describe("Parent epic/issue ID (for create)"),
         status: z.string().optional().describe("Status value (e.g. open, in_progress, blocked, closed)"),
         assignee: z.string().optional().describe("Assignee name (for claim/update)"),
@@ -294,7 +306,7 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
         projectPath: z.string().optional().describe("Path to the project directory"),
       },
     },
-    async ({ action, id, title, type, priority, description, parent, status, assignee, reason, blockerId, prefix, limit, projectPath }) => {
+    async ({ action, id, title, type, priority, description, lane, paths, parent, status, assignee, reason, blockerId, prefix, limit, projectPath }) => {
       try {
         return jsonResult(
           runBeadsAction(resolveDir(projectPath), {
@@ -304,6 +316,8 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
             type,
             priority,
             description,
+            lane,
+            paths,
             parent,
             status,
             assignee,
@@ -405,14 +419,35 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
 
   server.registerPrompt(
     "inspect",
-    { description: "Deep review: run quality gates, security scan, and code-quality/state-machine audit across the codebase." },
+    { description: "Team of Reviewers: run deterministic gates/scans, then fan out 4 parallel read-only single-lens pillar reviewers (Security, Performance, Accessibility, Code Quality)." },
     () => ({
       messages: [
         {
           role: "user",
           content: {
             type: "text",
-            text: "Run `farmwork_status`, `farmwork_gates`, `farmwork_audit` (`pillar: \"security\"`), and `farmwork_audit` (`pillar: \"code-quality\"`). Perform a thorough read-only review covering Security (OWASP), Performance, Accessibility, and Code Quality — specifically auditing explicit and implicit state machines (boolean flag explosions, loose status strings mutated across files, impossible state combinations, missing transition guards). Recommend native language tools first (e.g. TypeScript discriminated unions, Rails enums + guarded methods, Rust/Python/Go enums) rather than requiring a state-machine library. Report findings by severity (CRITICAL / HIGH / MEDIUM / LOW) with file:line references and offer to save pillar reports via `farmwork_audit`.",
+            text: "First run deterministic checks: `farmwork_status`, `farmwork_gates`, `farmwork_audit` (`pillar: \"security\"`), and `farmwork_audit` (`pillar: \"code-quality\"`). Then apply the Team of Reviewers pattern: if your host supports subagents, launch 4 parallel read-only single-lens reviewers (one dedicated solely to Security/OWASP, one to Performance, one to Accessibility, and one to Code Quality & state machines — recommending native language constructs first rather than external state-machine libraries). If single-threaded, execute 4 focused sequential passes without mixing lenses. Aggregate findings by severity (CRITICAL / HIGH / MEDIUM / LOW) with `file:line` references and save pillar reports via `farmwork_audit` (`pillar`, `score`, `status`, `summary`, `findings`, `recommendations`).",
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    "verify",
+    {
+      description: "Builder + Verifier: inspect git diff against _PLANS/ and verification criteria in a fresh read-only subagent thread without modifying files.",
+      argsSchema: {
+        plan: z.string().optional().describe("Optional _PLANS/<SLUG>.md filename, slug, or title to verify against"),
+      },
+    },
+    ({ plan }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Run a Builder + Verifier check using a fresh, read-only subagent thread (never review your own diff in the builder thread).${plan ? ` Target plan: "${plan}".` : " Check `farmwork_plan` (`action: \"list\"`) for any active plan."} Have the fresh read-only verifier inspect \`git status\`, \`git diff\`, \`farmwork_gates\`, and the matching \`_PLANS/*.md\` (\`## Overview\`, \`## Files to Modify\`, \`## Risks & Verification\`) without editing any files, and return a structured PASS or CHANGES NEEDED verdict with exact \`file:line\` gaps, missing edge cases, or stale gates.`,
           },
         },
       ],
@@ -454,7 +489,7 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
   server.registerPrompt(
     "plan",
     {
-      description: "Research the codebase, record a big plan in _PLANS/ + concise checklist item, and break granular tasks into Beads.",
+      description: "Research the codebase, record a big plan in _PLANS/ (with optional disjoint lanes) + concise checklist item, and break granular tasks into Beads.",
       argsSchema: { feature: z.string().describe("Big plan or feature to plan") },
     },
     ({ feature }) => ({
@@ -463,7 +498,7 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
           role: "user",
           content: {
             type: "text",
-            text: `Investigate the codebase for: "${feature}". Check \`farmwork_garden\` (\`action: "list"\`), \`farmwork_checklist\` (\`action: "list"\`), and \`farmwork_beads\` (\`action: "ready"\`). Save a crisp plan using \`farmwork_plan\` (\`action: "create"\`) — this automatically adds ONE concise big-plan item to \`_AUDIT/CHECKLIST.md\` (\`Big Plans & Future Roadmap\`) for humans. NEVER add granular subtasks to the checklist; once confirmed, run \`farmwork_plan\` (\`action: "to-beads"\`) so all granular execution tasks live in Beads linked to the checklist item. Ask for explicit confirmation before editing implementation code.`,
+            text: `Investigate the codebase for: "${feature}". Check \`farmwork_garden\` (\`action: "list"\`), \`farmwork_checklist\` (\`action: "list"\`), and \`farmwork_beads\` (\`action: "ready"\`). Save a crisp plan using \`farmwork_plan\` (\`action: "create"\`) — this automatically adds ONE concise big-plan item to \`_AUDIT/CHECKLIST.md\` (\`Big Plans & Future Roadmap\`) for humans. If the work naturally splits across independent folders with zero shared-file edits, pass strictly disjoint \`lanes\` (\`name\`, \`paths\`, \`steps\`) so \`to-beads\` wires intra-lane dependencies and safe cross-lane parallelism; if steps are coupled or touch the same files, omit \`lanes\` and execute in 1 thread. NEVER add granular subtasks to the checklist; once confirmed, run \`farmwork_plan\` (\`action: "to-beads"\`). Ask for explicit confirmation before editing implementation code.`,
           },
         },
       ],
@@ -488,14 +523,14 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
 
   server.registerPrompt(
     "ship",
-    { description: "Verify quality gates, close/sync agent Beads tasks, check off human big-plan checklist items, and prepare a clean commit/push." },
+    { description: "Verify quality gates, run fresh read-only diff verification, close/sync Beads tasks, check off checklist items, and commit/push." },
     () => ({
       messages: [
         {
           role: "user",
           content: {
             type: "text",
-            text: "Run `farmwork_gates` to verify lint, test, build, and secrets security checks pass. Review `git diff` for stray debug logs or dead code (while preserving architectural 'why' comments). Confirm `justfile` recipes still match any added or changed scripts, close finished granular agent tasks in Beads (`farmwork_beads` `close` + `sync`), check off any newly satisfied big-picture items in `_AUDIT/CHECKLIST.md` (`farmwork_checklist`), run `farmwork_audit` to refresh _AUDIT/FARMHOUSE.md, and prepare a clean commit and push.",
+            text: "Run `farmwork_gates` to verify lint, test, build, and secrets security checks pass. For non-trivial or multi-file diffs, launch a fresh read-only verifier subagent (`verify` prompt) against `_PLANS/` and `git diff` (and run `inspect` Team of Reviewers for large changes) instead of relying solely on same-thread self-review. Confirm `justfile` recipes still match any added or changed scripts, close finished granular agent tasks in Beads (`farmwork_beads` `close` + `sync`), check off any newly satisfied big-picture items in `_AUDIT/CHECKLIST.md` (`farmwork_checklist`), run `farmwork_audit` to refresh _AUDIT/FARMHOUSE.md, and prepare a clean commit and push.",
           },
         },
       ],

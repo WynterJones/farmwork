@@ -2,6 +2,7 @@ import fs from "fs-extra";
 import path from "path";
 import { assertWritableV3, daysBetween, resolveProjectPath, slugifyPlan, todayISO } from "./shared.js";
 import { BIG_PLANS_GROUP, addChecklistItem, linkChecklistItem, parseChecklist, setChecklistItem } from "./checklist.js";
+import { analyzeLaneOverlaps, formatLaneMetadata, normalizeLanePath, parsePlanLanes } from "./lanes.js";
 import { runBeadsAction } from "./tooling.js";
 
 /* ============================================================================
@@ -336,7 +337,7 @@ export function listPlans(cwd) {
 
 export function createPlan(
   cwd,
-  { title, summary = "", approach = "", files = [], steps = [], risks = [], fromIdea = null, addToChecklist = true },
+  { title, summary = "", approach = "", files = [], steps = [], risks = [], lanes = [], fromIdea = null, addToChecklist = true },
 ) {
   const dir = resolveProjectPath(cwd);
   assertWritableV3(dir);
@@ -351,9 +352,50 @@ export function createPlan(
   const relPlanPath = `_PLANS/${filename}`;
   const today = todayISO();
 
-  const filesMd = files.length ? files.map((f) => `- \`${f}\``).join("\n") : "- _TBD_";
-  const stepsMd = steps.length ? steps.map((s, idx) => `${idx + 1}. ${s}`).join("\n") : "1. _Define concrete steps_";
+  const normalizedLanes = (Array.isArray(lanes) ? lanes : [])
+    .filter((l) => l && String(l.name || "").trim())
+    .map((l) => ({
+      name: String(l.name).trim(),
+      paths: [...new Set((Array.isArray(l.paths) ? l.paths : []).map((p) => normalizeLanePath(p)).filter(Boolean))],
+      steps: (Array.isArray(l.steps) ? l.steps : []).map((s) => String(s || "").trim()).filter(Boolean),
+    }));
+
+  const effectiveFiles =
+    files.length > 0
+      ? files
+      : [...new Set(normalizedLanes.flatMap((l) => l.paths))];
+  const effectiveSteps =
+    steps.length > 0
+      ? steps
+      : normalizedLanes.flatMap((l) => l.steps.map((s) => `[${l.name}] ${s}`));
+
+  const filesMd = effectiveFiles.length ? effectiveFiles.map((f) => `- \`${f}\``).join("\n") : "- _TBD_";
+  const stepsMd = effectiveSteps.length ? effectiveSteps.map((s, idx) => `${idx + 1}. ${s}`).join("\n") : "1. _Define concrete steps_";
   const risksMd = risks.length ? risks.map((r) => `- ${r}`).join("\n") : "- _None identified yet_";
+
+  const lanesSectionMd = normalizedLanes.length
+    ? `\n## Work Lanes\n\n${normalizedLanes
+        .map((l) => {
+          const pathsLine = l.paths.length ? l.paths.map((p) => `\`${p}\``).join(", ") : "_TBD_";
+          const laneStepsMd = l.steps.length
+            ? l.steps.map((s, idx) => `${idx + 1}. ${s}`).join("\n")
+            : `1. ${l.name}`;
+          return `### Lane: ${l.name}\n- **Paths:** ${pathsLine}\n${laneStepsMd}`;
+        })
+        .join("\n\n")}\n`
+    : "";
+
+  const laneAnalysis =
+    normalizedLanes.length > 0
+      ? analyzeLaneOverlaps(
+          normalizedLanes.map((l, idx) => ({
+            id: l.name || `lane-${idx + 1}`,
+            title: l.name,
+            lane: l.name,
+            paths: l.paths,
+          })),
+        )
+      : null;
 
   const content = `# ${cleanTitle}
 
@@ -373,7 +415,7 @@ ${approach || "_Outline architecture, key tradeoffs, and data flow._"}
 ## Files to Modify
 
 ${filesMd}
-
+${lanesSectionMd}
 ## Implementation Steps
 
 ${stepsMd}
@@ -410,7 +452,7 @@ ${risksMd}
     }
   }
 
-  return { file: filename, path: relPlanPath, slug, graduated, checklistLinked, checklistWarning };
+  return { file: filename, path: relPlanPath, slug, graduated, checklistLinked, checklistWarning, laneAnalysis };
 }
 
 function findPlanByRef(dir, slugOrTitle) {
@@ -491,6 +533,7 @@ export function graduatePlanToBeads(cwd, slugOrTitle) {
 
   const fullPath = path.join(dir, match.path);
   let content = fs.readFileSync(fullPath, "utf8");
+  const planLanes = parsePlanLanes(content);
   const stepsSection = content.match(/## Implementation Steps\s*\n([\s\S]*?)(?=\n## |\n---|$)/i);
   const steps = (stepsSection ? stepsSection[1] : "")
     .split("\n")
@@ -508,16 +551,48 @@ export function graduatePlanToBeads(cwd, slugOrTitle) {
   const epicId = epicRes.issue?.id || null;
 
   const createdTasks = [];
-  for (const step of steps) {
-    const taskRes = runBeadsAction(dir, {
-      action: "create",
-      title: step.slice(0, 140),
-      type: "task",
-      priority: 2,
-      parent: epicId || undefined,
-      description: `From plan ${match.path}`,
-    });
-    if (taskRes.issue) createdTasks.push(taskRes.issue);
+  let laneAnalysis = null;
+  if (planLanes.length > 0) {
+    for (const lane of planLanes) {
+      const laneSteps = lane.steps.length > 0 ? lane.steps : [lane.name];
+      const laneMeta = formatLaneMetadata({ lane: lane.name, paths: lane.paths });
+      const desc = laneMeta ? `From plan ${match.path}\n${laneMeta}` : `From plan ${match.path}`;
+      let prevTaskId = null;
+
+      for (const step of laneSteps) {
+        const taskRes = runBeadsAction(dir, {
+          action: "create",
+          title: `[${lane.name}] ${step}`.slice(0, 140),
+          type: "task",
+          priority: 2,
+          parent: epicId || undefined,
+          description: desc,
+        });
+        if (taskRes.issue) {
+          createdTasks.push(taskRes.issue);
+          if (prevTaskId && taskRes.issue.id) {
+            // Serialize steps within one lane so `bd ready` surfaces one frontier step per disjoint lane
+            runBeadsAction(dir, { action: "dep", id: taskRes.issue.id, blockerId: prevTaskId });
+          }
+          prevTaskId = taskRes.issue.id || null;
+        }
+      }
+    }
+    laneAnalysis = analyzeLaneOverlaps(
+      planLanes.map((l, idx) => ({ id: l.name || `lane-${idx + 1}`, title: l.name, lane: l.name, paths: l.paths })),
+    );
+  } else {
+    for (const step of steps) {
+      const taskRes = runBeadsAction(dir, {
+        action: "create",
+        title: step.slice(0, 140),
+        type: "task",
+        priority: 2,
+        parent: epicId || undefined,
+        description: `From plan ${match.path}`,
+      });
+      if (taskRes.issue) createdTasks.push(taskRes.issue);
+    }
   }
 
   let checklistLinked = false;
@@ -558,6 +633,7 @@ export function graduatePlanToBeads(cwd, slugOrTitle) {
     plan: match.path,
     epicId,
     tasks: createdTasks,
+    laneAnalysis,
     checklistLinked,
     checklistWarning,
   };
