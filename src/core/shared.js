@@ -1,8 +1,9 @@
 import fs from "fs-extra";
 import path from "path";
 import { execSync, spawnSync } from "child_process";
+import { createRequire } from "module";
 
-export const VERSION = "3.4.0";
+export const VERSION = createRequire(import.meta.url)("../../package.json").version;
 
 export const IGNORED_DIRS = new Set([
   "node_modules",
