@@ -1,4 +1,5 @@
 import fs from "fs-extra";
+import os from "os";
 import path from "path";
 import { spawnSync } from "child_process";
 import {
@@ -441,6 +442,15 @@ ${trimmedHistory}
   return { health, gardenResult, codeQuality, farmhousePath };
 }
 
+// Hosts launched outside a login shell (MCP clients, GUI apps) have no rbenv shims on PATH,
+// so Ruby gates silently ran on the system Ruby. Put the shims first when they exist.
+function gateEnv() {
+  const shims = path.join(os.homedir(), ".rbenv", "shims");
+  const current = process.env.PATH || "";
+  if (!fs.existsSync(shims) || current.split(path.delimiter).includes(shims)) return process.env;
+  return { ...process.env, PATH: `${shims}${path.delimiter}${current}` };
+}
+
 export function runGates(cwd, { only = null, timeoutMs = 120000 } = {}) {
   const dir = resolveProjectPath(cwd);
   const project = detectProject(dir);
@@ -476,6 +486,7 @@ export function runGates(cwd, { only = null, timeoutMs = 120000 } = {}) {
     const res = spawnSync(cmd, {
       cwd: dir,
       shell: true,
+      env: gateEnv(),
       encoding: "utf8",
       timeout: timeoutMs,
       maxBuffer: 1024 * 1024 * 4,

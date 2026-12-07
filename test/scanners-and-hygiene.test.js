@@ -207,3 +207,22 @@ test("quality gate staleness stays fresh on metadata commits and decays on new c
 
   fs.removeSync(dir);
 });
+
+test("gates put rbenv shims ahead of system Ruby when the host PATH lacks them", () => {
+  const dir = makeTempDir("fw-rbenv-");
+  const home = makeTempDir("fw-home-");
+  const shims = path.join(home, ".rbenv", "shims");
+  fs.ensureDirSync(shims);
+  fs.writeFileSync(path.join(shims, "ruby"), "#!/bin/sh\necho shim-ruby-ok\n", { mode: 0o755 });
+  fs.writeJsonSync(path.join(dir, "package.json"), { name: "rbenv-demo", scripts: { test: "ruby -v" } });
+  initProject(dir, { includeBeads: false });
+
+  const realHome = process.env.HOME;
+  process.env.HOME = home;
+  try {
+    const res = runGates(dir, { only: ["test"] });
+    assert.match(res.results[0].output, /shim-ruby-ok/);
+  } finally {
+    process.env.HOME = realHome;
+  }
+});
