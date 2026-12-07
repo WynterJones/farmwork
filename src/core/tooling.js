@@ -187,9 +187,9 @@ export function buildStarterJustfile(cwd, project = null) {
     `issues:`,
     `    bd list --status open`,
     ``,
-    `# Sync Beads issue graph with git/remote`,
+    `# Snapshot Beads to .beads/backup/ (bd 0.60 saves every write to Dolt)`,
     `sync:`,
-    `    bd sync`,
+    `    bd backup`,
     ``,
   );
 
@@ -497,8 +497,9 @@ export function runBeadsAction(
   }
 
   if (cleanAction === "sync") {
-    const res = spawnSync("bd", ["sync"], { cwd: dir, shell: false, encoding: "utf8", timeout: 15000 });
-    if (res.status !== 0) throw new Error(`bd sync failed: ${(res.stderr || res.stdout).trim()}`);
+    // bd 0.60 has no `bd sync`: Dolt persists every write, so "sync" snapshots to .beads/backup/.
+    const res = spawnSync("bd", ["backup"], { cwd: dir, shell: false, encoding: "utf8", timeout: 15000 });
+    if (res.status !== 0) throw new Error(`bd backup failed: ${(res.stderr || res.stdout).trim()}`);
     return { synced: true, output: `${res.stdout || ""}\n${res.stderr || ""}`.trim() };
   }
 

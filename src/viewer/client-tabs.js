@@ -109,7 +109,7 @@ export const VIEWER_CLIENT_TABS_JS = `
               <span class="badge badge-muted">\${s.open} open</span>
               <span class="badge badge-muted">\${s.closed} closed</span>
             </div>
-            \${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-beads-sync">Sync Beads (bd sync)</button>' : ""}
+            \${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-beads-sync">Back up Beads (bd backup)</button>' : ""}
           </div>
           \${!isLegacy && beadsInfo.installed ? \`
             <div class="surface" style="padding:1.2rem 1.4rem;margin-block-end:1.5rem">

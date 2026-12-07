@@ -4,7 +4,7 @@ Uses **Farmwork v3** (`.mcp.json` → `farmwork mcp`), **Beads** (`.beads/`), an
 
 ## Workflow Rules
 1. **Checklists = Humans & Big Picture (`_AUDIT/CHECKLIST.md`):** Keep concise (<=30 items) so humans can scan standards, **big plans**, and **future plans** at a glance. When the user says "big plan" or mentions a future plan, add one concise item under `## Big Plans & Future Roadmap` and link its Beads epic (`beads: <id>`). NEVER put granular tasks in the checklist.
-2. **Beads = Agents & Execution (`.beads/`):** Break active work into granular tasks and dependencies in Beads (`bd ready` → claim → close → `bd sync`, or `farmwork_beads`). Graduate plan steps via `farmwork_plan` (`to-beads`), which links the Beads epic back to the checklist; closing that epic checks the item off.
+2. **Beads = Agents & Execution (`.beads/`):** Break active work into granular tasks and dependencies in Beads (`bd ready` → claim → close, or `farmwork_beads`). Graduate plan steps via `farmwork_plan` (`to-beads`), which links the Beads epic back to the checklist; closing that epic checks the item off.
 3. **Plan first:** Save non-trivial specs to `_PLANS/` via `farmwork_plan` (`create`) and confirm before large edits.
 4. **Maintain `justfile`:** Run `just --list` / `just check`; update `justfile` whenever scripts change.
 5. **Explicit state machines:** Avoid boolean flag explosions (`isLoading`/`isError`/`isSaving`) and loose status strings. Model lifecycles with native language types/enums and guarded transitions — no state-machine library required.
@@ -31,7 +31,6 @@ Uses **Farmwork v3** (`.mcp.json` → `farmwork mcp`), **Beads** (`.beads/`), an
 4. **PUSH TO REMOTE** - This is MANDATORY:
    ```bash
    git pull --rebase
-   bd sync
    git push
    git status  # MUST show "up to date with origin"
    ```

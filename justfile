@@ -49,6 +49,6 @@ ready:
 issues:
     bd list --status open
 
-# Sync Beads issue graph with git/remote
+# Snapshot Beads to .beads/backup/ (bd 0.60 saves every write to Dolt)
 sync:
-    bd sync
+    bd backup

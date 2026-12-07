@@ -5,7 +5,7 @@
 ## Foundation
 - [x] Farmwork v3 initialized (`.farmwork.json` & `AGENTS.md`)
 - [x] `justfile` maintained with accurate dev, lint, test, and build recipes
-- [x] Active agent tasks & dependencies tracked in Beads (`bd ready` / `bd sync`)
+- [x] Active agent tasks & dependencies tracked in Beads (`bd ready` / `bd close`)
 - [x] README documents local setup and architecture
 - [-] Environment variables documented in `.env.example`
 

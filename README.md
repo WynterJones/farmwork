@@ -88,7 +88,7 @@ Or in **Gemini CLI** (`~/.gemini/settings.json`) / **Codex** (`~/.codex/config.t
 Farmwork keeps human planning and agent execution cleanly separated:
 
 - **Checklists (`_AUDIT/CHECKLIST.md`) are for humans** — concise big-picture standards, **big plans**, and **future plans** (`## Big Plans & Future Roadmap`, kept <=30 items so you can scan them at a glance).
-- **Beads (`.beads/`) is for agents** — granular task breakdowns, subtasks, blockers, and execution tracking (`bd ready` → claim → close → `bd sync`).
+- **Beads (`.beads/`) is for agents** — granular task breakdowns, subtasks, blockers, and execution tracking (`bd ready` → claim → close).
 - **Connected end-to-end:** Creating a plan adds one concise big-plan item to `_AUDIT/CHECKLIST.md`; running `to-beads` creates the Beads epic + granular child tasks and attaches ``(beads: `<epic-id>`)`` to that checklist item so you can jump straight from a big plan to its underlying agent work in Markdown or the Local Viewer. Closing that epic in Beads checks the big-plan item off automatically.
 - **Concise by enforcement:** `farmwork_checklist add` is refused once the checklist reaches its cap (default 30, `limits.maxChecklistItems` in `.farmwork.json`), and `farmwork doctor` flags bloat — granular work goes to Beads.
 - **Roadmap doesn't cost points:** Pending big plans are tracked separately (`Big Plans` in `farmwork status` / `FARMHOUSE.md`) and never lower the health score; only standards count.
@@ -100,7 +100,7 @@ Farmwork keeps human planning and agent execution cleanly separated:
 ```text
 your-project/
 ├── justfile               # Maintained command recipes (`just --list`, `just check`, `just ready`)
-├── .beads/                # Git-backed Beads task & dependency graph (`bd ready`, `bd sync`)
+├── .beads/                # Dolt-backed Beads task & dependency graph (`bd ready`, `bd list`)
 ├── .farmwork.json         # Manifest: detected stack + lint/test/build commands
 ├── .mcp.json              # Auto-wires the Farmwork MCP server
 ├── AGENTS.md              # Lean universal instructions for any AI agent
