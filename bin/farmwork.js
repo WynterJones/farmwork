@@ -58,6 +58,7 @@ program
   .command("gates")
   .description("Run detected lint, test, build, and security quality gates")
   .option("--only <gates>", "Comma-separated subset: lint,test,build,security")
+  .option("--timeout <seconds>", "Per-gate timeout in seconds (overrides .farmwork.json and stack defaults)")
   .option("--json", "Output JSON")
   .action(gates);
 

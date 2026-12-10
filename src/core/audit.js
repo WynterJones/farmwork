@@ -451,9 +451,54 @@ function gateEnv() {
   return { ...process.env, PATH: `${shims}${path.delimiter}${current}` };
 }
 
-export function runGates(cwd, { only = null, timeoutMs = 120000 } = {}) {
+const DEFAULT_GATE_TIMEOUT_MS = 120000;
+const HEAVY_BUILD_GATE_TIMEOUT_MS = 300000;
+
+function parseTimeoutValueMs(value) {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    // Treat small positive numbers (<= 3600) as seconds, larger values as milliseconds.
+    return value <= 3600 ? Math.round(value * 1000) : Math.round(value);
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim().toLowerCase();
+    const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*(ms|s|m)?$/);
+    if (!match) return null;
+    const n = Number(match[1]);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    const unit = match[2] || (n <= 3600 ? "s" : "ms");
+    if (unit === "m") return Math.round(n * 60 * 1000);
+    if (unit === "s") return Math.round(n * 1000);
+    return Math.round(n);
+  }
+  return null;
+}
+
+export function resolveGateTimeoutMs(gateName, { manifest = null, project = null, command = "", explicitTimeoutMs = null } = {}) {
+  if (typeof explicitTimeoutMs === "number" && Number.isFinite(explicitTimeoutMs) && explicitTimeoutMs > 0) {
+    return Math.round(explicitTimeoutMs);
+  }
+  const perGate = parseTimeoutValueMs(manifest?.gateTimeouts?.[gateName]);
+  if (perGate) return perGate;
+
+  if (typeof manifest?.gateTimeoutMs === "number" && Number.isFinite(manifest.gateTimeoutMs) && manifest.gateTimeoutMs > 0) {
+    return Math.round(manifest.gateTimeoutMs);
+  }
+  if (typeof manifest?.gateTimeoutSec === "number" && Number.isFinite(manifest.gateTimeoutSec) && manifest.gateTimeoutSec > 0) {
+    return Math.round(manifest.gateTimeoutSec * 1000);
+  }
+
+  const stack = String(project?.stack || "");
+  const cmd = String(command || "");
+  if (/\b(swift|xcode|macos|ios|rust)\b/i.test(stack) || /\b(xcodebuild|swift\s+(build|test)|cargo\s+(build|test))\b/i.test(cmd)) {
+    return HEAVY_BUILD_GATE_TIMEOUT_MS;
+  }
+  return DEFAULT_GATE_TIMEOUT_MS;
+}
+
+export function runGates(cwd, { only = null, timeoutMs = null } = {}) {
   const dir = resolveProjectPath(cwd);
   const project = detectProject(dir);
+  const manifest = readManifest(dir);
   const git = getGitState(dir);
   const gateNames = Array.isArray(only) && only.length > 0 ? only : ["lint", "test", "build", "security"];
 
@@ -467,6 +512,7 @@ export function runGates(cwd, { only = null, timeoutMs = 120000 } = {}) {
         gate: "security",
         status: scan.passed ? "passed" : "failed",
         exitCode: scan.passed ? 0 : 1,
+        timedOut: false,
         command: "farmwork security --skip-deps",
         durationMs,
         output: scan.passed
@@ -478,9 +524,16 @@ export function runGates(cwd, { only = null, timeoutMs = 120000 } = {}) {
 
     const cmd = project.commands[name];
     if (!cmd) {
-      results.push({ gate: name, status: "skipped", command: null, durationMs: 0, output: "No command configured" });
+      results.push({ gate: name, status: "skipped", timedOut: false, command: null, durationMs: 0, output: "No command configured" });
       continue;
     }
+
+    const effectiveTimeoutMs = resolveGateTimeoutMs(name, {
+      manifest,
+      project,
+      command: cmd,
+      explicitTimeoutMs: timeoutMs,
+    });
 
     const start = Date.now();
     const res = spawnSync(cmd, {
@@ -488,44 +541,54 @@ export function runGates(cwd, { only = null, timeoutMs = 120000 } = {}) {
       shell: true,
       env: gateEnv(),
       encoding: "utf8",
-      timeout: timeoutMs,
+      timeout: effectiveTimeoutMs,
       maxBuffer: 1024 * 1024 * 4,
     });
     const durationMs = Date.now() - start;
+    const timedOut = res.error?.code === "ETIMEDOUT";
     const combined = `${res.stdout || ""}\n${res.stderr || ""}`.trim();
     const tail = combined.split("\n").slice(-35).join("\n");
+    const timeoutSecLabel = effectiveTimeoutMs >= 1000 ? `${Math.round(effectiveTimeoutMs / 1000)}s` : `${effectiveTimeoutMs}ms`;
+    const output = timedOut
+      ? `[TIMED OUT after ${timeoutSecLabel} — increase via --timeout <sec> or .farmwork.json "gateTimeoutSec" / "gateTimeouts.${name}"]${tail ? `\n${tail}` : ""}`
+      : tail;
 
     results.push({
       gate: name,
-      status: res.status === 0 ? "passed" : "failed",
+      status: !timedOut && res.status === 0 ? "passed" : "failed",
       exitCode: res.status,
+      signal: res.signal || null,
+      timedOut,
+      timeoutMs: effectiveTimeoutMs,
       command: cmd,
       durationMs,
-      output: tail,
+      output,
     });
   }
 
   const allPassed = results.every((r) => r.status !== "failed");
   const ranResults = results.filter((r) => r.status !== "skipped");
   const passedCount = ranResults.filter((r) => r.status === "passed").length;
+  const timedOutGates = results.filter((r) => r.timedOut).map((r) => r.gate);
   const gateSummary = {
     date: todayISO(),
     commitSha: git.headSha || null,
     allPassed,
+    anyTimedOut: timedOutGates.length > 0,
+    timedOutGates,
     ranCount: ranResults.length,
     passedCount,
-    gates: Object.fromEntries(results.map((r) => [r.gate, r.status])),
+    gates: Object.fromEntries(results.map((r) => [r.gate, r.timedOut ? "timed_out" : r.status])),
   };
 
   const install = detectFarmworkInstall(dir);
   if (install.generation === "v3") {
     const manifestPath = path.join(dir, ".farmwork.json");
-    const manifest = readManifest(dir);
     if (manifest) {
       manifest.lastGates = gateSummary;
       fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
     }
   }
 
-  return { projectName: project.projectName, stack: project.stack, allPassed, summary: gateSummary, results };
+  return { projectName: project.projectName, stack: project.stack, allPassed, anyTimedOut: timedOutGates.length > 0, timedOutGates, summary: gateSummary, results };
 }

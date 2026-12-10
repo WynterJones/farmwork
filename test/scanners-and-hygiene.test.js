@@ -9,6 +9,7 @@ import {
   initProject,
   computeHealth,
   runGates,
+  resolveGateTimeoutMs,
   runSecurityScan,
   runCodeQualityScan,
   nativeStateRecommendation,
@@ -225,4 +226,43 @@ test("gates put rbenv shims ahead of system Ruby when the host PATH lacks them",
   } finally {
     process.env.HOME = realHome;
   }
+});
+
+test("gates resolve per-project/stack timeouts and report ETIMEDOUT explicitly", () => {
+  assert.equal(resolveGateTimeoutMs("build", { project: { stack: "node" }, command: "npm run build" }), 120000);
+  assert.equal(resolveGateTimeoutMs("build", { project: { stack: "generic" }, command: "xcodebuild -scheme App build" }), 300000);
+  assert.equal(resolveGateTimeoutMs("test", { manifest: { gateTimeoutSec: 240 } }), 240000);
+  assert.equal(resolveGateTimeoutMs("build", { manifest: { gateTimeoutSec: 240, gateTimeouts: { build: 600 } } }), 600000);
+  assert.equal(resolveGateTimeoutMs("build", { manifest: { gateTimeouts: { build: "10m" } } }), 600000);
+  assert.equal(resolveGateTimeoutMs("build", { manifest: { gateTimeouts: { build: 600 } }, explicitTimeoutMs: 45000 }), 45000);
+
+  const dir = makeTempDir("fw-timeout-");
+  fs.writeJsonSync(path.join(dir, "package.json"), {
+    name: "timeout-demo",
+    scripts: { test: "node -e \"setTimeout(() => console.log('late'), 2500)\"" },
+  });
+  initProject(dir, { includeBeads: false });
+
+  // Explicit short timeout triggers explicit ETIMEDOUT reporting
+  const timedOutRes = runGates(dir, { only: ["test"], timeoutMs: 250 });
+  assert.equal(timedOutRes.allPassed, false);
+  assert.equal(timedOutRes.anyTimedOut, true);
+  assert.deepEqual(timedOutRes.timedOutGates, ["test"]);
+  assert.equal(timedOutRes.results[0].timedOut, true);
+  assert.equal(timedOutRes.results[0].timeoutMs, 250);
+  assert.equal(timedOutRes.summary.anyTimedOut, true);
+  assert.deepEqual(timedOutRes.summary.timedOutGates, ["test"]);
+  assert.equal(timedOutRes.summary.gates.test, "timed_out");
+  assert.match(timedOutRes.results[0].output, /TIMED OUT/);
+
+  // .farmwork.json gateTimeouts per-gate override is honored
+  const manifestPath = path.join(dir, ".farmwork.json");
+  const manifest = fs.readJsonSync(manifestPath);
+  manifest.gateTimeouts = { test: "200ms" };
+  fs.writeJsonSync(manifestPath, manifest, { spaces: 2 });
+  const manifestRes = runGates(dir, { only: ["test"] });
+  assert.equal(manifestRes.results[0].timedOut, true);
+  assert.equal(manifestRes.results[0].timeoutMs, 200);
+
+  fs.removeSync(dir);
 });

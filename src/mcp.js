@@ -140,11 +140,17 @@ export function createFarmworkMcpServer(defaultCwd = process.cwd()) {
           .array(z.enum(["lint", "test", "build", "security"]))
           .optional()
           .describe("Optional subset of gates to run (defaults to lint, test, build, security)"),
+        timeoutSec: z
+          .number()
+          .positive()
+          .optional()
+          .describe("Optional per-gate timeout in seconds (overrides .farmwork.json gateTimeoutSec/gateTimeouts and stack defaults)"),
       },
     },
-    async ({ projectPath, only }) => {
+    async ({ projectPath, only, timeoutSec }) => {
       try {
-        return jsonResult(runGates(resolveDir(projectPath), { only }));
+        const timeoutMs = timeoutSec ? Math.round(timeoutSec * 1000) : null;
+        return jsonResult(runGates(resolveDir(projectPath), { only, timeoutMs }));
       } catch (err) {
         return errorResult(err);
       }

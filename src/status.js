@@ -124,7 +124,9 @@ export async function audit(options = {}) {
 
 export async function gates(options = {}) {
   const only = options.only ? String(options.only).split(",").map((s) => s.trim()).filter(Boolean) : null;
-  const result = runGates(process.cwd(), { only });
+  const parsedTimeoutSec = options.timeout !== undefined ? Number(options.timeout) : null;
+  const timeoutMs = Number.isFinite(parsedTimeoutSec) && parsedTimeoutSec > 0 ? Math.round(parsedTimeoutSec * 1000) : null;
+  const result = runGates(process.cwd(), { only, timeoutMs });
 
   if (options.json) {
     console.log(JSON.stringify(result, null, 2));
@@ -138,7 +140,10 @@ export async function gates(options = {}) {
     if (r.status === "skipped") {
       farmTerm.dim(`• ${r.gate}: skipped (no command configured)`);
     } else {
-      farmTerm.status(`${r.gate} (${r.command})`, r.status === "passed", `${r.durationMs}ms`);
+      const timing = r.timedOut
+        ? `TIMED OUT after ${Math.round((r.timeoutMs || r.durationMs) / 1000)}s`
+        : `${r.durationMs}ms`;
+      farmTerm.status(`${r.gate} (${r.command})`, r.status === "passed", timing);
       if (r.status === "failed" && r.output) {
         console.log(`\n${r.output}\n`);
       }
