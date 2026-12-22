@@ -442,13 +442,16 @@ ${trimmedHistory}
   return { health, gardenResult, codeQuality, farmhousePath };
 }
 
-// Hosts launched outside a login shell (MCP clients, GUI apps) have no rbenv shims on PATH,
-// so Ruby gates silently ran on the system Ruby. Put the shims first when they exist.
+// Hosts launched outside a login shell (MCP clients, GUI apps) either lack rbenv shims
+// or append them after /usr/bin, so Ruby gates silently run on system Ruby 2.6.
+// Always move the shims to the front of PATH when they exist.
 function gateEnv() {
   const shims = path.join(os.homedir(), ".rbenv", "shims");
-  const current = process.env.PATH || "";
-  if (!fs.existsSync(shims) || current.split(path.delimiter).includes(shims)) return process.env;
-  return { ...process.env, PATH: `${shims}${path.delimiter}${current}` };
+  if (!fs.existsSync(shims)) return process.env;
+  const parts = (process.env.PATH || "").split(path.delimiter).filter(Boolean);
+  if (parts[0] === shims) return process.env;
+  const rest = parts.filter((entry) => entry !== shims);
+  return { ...process.env, PATH: [shims, ...rest].join(path.delimiter) };
 }
 
 const DEFAULT_GATE_TIMEOUT_MS = 120000;
