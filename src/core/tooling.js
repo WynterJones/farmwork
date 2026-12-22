@@ -415,7 +415,43 @@ export function initBeads(cwd, { prefix = null } = {}) {
   if (res.status !== 0) {
     throw new Error(`bd init failed: ${(res.stderr || res.stdout || "").trim()}`);
   }
+  reconcileLocalOnlyBeadsDocs(dir);
   return { initialized: true, created: true, prefix: safePrefix };
+}
+
+/**
+ * When a newly initialized Beads repo has no Dolt remote, rewrite the
+ * `bd dolt push` close step in AGENTS.md to `bd backup` so agents don't fail
+ * trying to push to a non-existent Dolt remote.
+ */
+function reconcileLocalOnlyBeadsDocs(dir) {
+  const remoteRes = spawnSync("bd", ["dolt", "remote", "list"], {
+    cwd: dir,
+    shell: false,
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  const hasRemote =
+    remoteRes.status === 0 &&
+    String(remoteRes.stdout || "")
+      .split(/\r?\n/)
+      .some((line) => line.trim() && !/^(no remotes|none\b)/i.test(line.trim()));
+  if (hasRemote) return;
+
+  const agentsPath = path.join(dir, "AGENTS.md");
+  if (!fs.existsSync(agentsPath)) return;
+  const orig = fs.readFileSync(agentsPath, "utf8");
+  const startIdx = orig.indexOf("<!-- BEGIN BEADS INTEGRATION -->");
+  const endIdx = orig.indexOf("<!-- END BEADS INTEGRATION -->");
+  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return;
+
+  const section = orig.slice(startIdx, endIdx);
+  const patched = section
+    .replace(/\bbd dolt push\b/g, "bd backup  # (local Dolt only — use `bd dolt push` once a remote is added)")
+    .replace(/- Use `bd dolt push`\/`bd dolt pull` for remote sync/g, "- Local Dolt only: run `bd backup` (`just sync`) instead of `bd dolt push` unless a Dolt remote is configured");
+  if (patched !== section) {
+    fs.writeFileSync(agentsPath, orig.slice(0, startIdx) + patched + orig.slice(endIdx), "utf8");
+  }
 }
 
 export function runBeadsAction(
