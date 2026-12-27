@@ -1,0 +1,1760 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farmwork — Local Farm Viewer</title>
+  <link rel="icon" type="image/webp" sizes="32x32" href="/assets/favicon-32x32.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-mono: "Fira Code", ui-monospace, "SF Mono", Monaco, Consolas, monospace;
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+      /* Crust - Neutral black and charcoal surfaces */
+      --crust-50: #232328;
+      --crust-100: #1b1b20;
+      --crust-200: #151519;
+      --crust-300: #111114;
+      --crust-400: #0d0d10;
+      --crust-500: #09090b;
+
+      /* Latte - Accessible WCAG AA cool-gray text tokens */
+      --latte-50: #f5f5f6;
+      --latte-100: #e4e4e7;
+      --latte-200: #c7c7ce;
+      --latte-300: #b2b2bc;
+      --latte-400: #9b9ba6;
+      --latte-500: #8d8d99;
+      --latte-600: #6c6c78;
+
+      /* Honey - Warm amber gold */
+      --honey-50: #f5e2aa;
+      --honey-100: #edd28e;
+      --honey-200: #e5c46e;
+      --honey-300: #dab240;
+      --honey-400: #c49e35;
+      --honey-500: #a8892c;
+
+      /* Sage - Muted olive/earthy green */
+      --sage-50: #b8c7a6;
+      --sage-100: #a2b590;
+      --sage-200: #8ca37a;
+      --sage-300: #769166;
+      --sage-400: #627e54;
+      --sage-500: #506a44;
+
+      /* Clay - Terracotta earth */
+      --clay-50: #d8ae9e;
+      --clay-100: #cc9686;
+      --clay-200: #c07e6e;
+      --clay-300: #b46656;
+      --clay-400: #a05042;
+      --clay-500: #884436;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvb;
+      font-family: var(--font-sans);
+      color: var(--latte-200);
+      background: linear-gradient(160deg, #111114 0%, #09090b 48%, #151519 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      pointer-events: none;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--latte-50);
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Accessibility: Skip Link, Screen Reader Only, Keyboard Focus & Reduced Motion */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      inset-block-start: -100px;
+      inset-inline-start: 1rem;
+      z-index: 100;
+      padding: 0.6rem 1rem;
+      border-radius: 0.5rem;
+      background: var(--honey-300);
+      color: var(--crust-500);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: inset-block-start 120ms ease;
+    }
+    .skip-link:focus { inset-block-start: 1rem; }
+
+    :focus-visible {
+      outline: 2px solid var(--honey-300);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    * { scrollbar-width: thin; scrollbar-color: #4f4f58 #151519; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: var(--crust-200); }
+    *::-webkit-scrollbar-thumb { background: var(--latte-600); border-radius: 999px; border: 2px solid #151519; }
+    *::-webkit-scrollbar-thumb:hover { background: var(--latte-500); }
+
+    /* App Shell */
+    .app-shell { display: flex; min-block-size: 100dvb; }
+
+    .glass-sidebar {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 40;
+      inline-size: 256px;
+      display: flex;
+      flex-direction: column;
+      border-inline-end: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(20, 20, 24, 0.85);
+      backdrop-filter: blur(20px) saturate(1.5);
+      -webkit-backdrop-filter: blur(20px) saturate(1.5);
+      overflow-y: auto;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-logo {
+      inline-size: 100%;
+      padding: 1.25rem;
+      border: 0;
+      border-block-end: 1px solid rgba(255, 255, 255, 0.06);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .sidebar-logo img { inline-size: 100%; max-inline-size: 196px; block-size: auto; display: block; }
+
+    .sidebar-nav { padding: 0.75rem; display: grid; gap: 0.15rem; }
+
+    .nav-link {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      inline-size: 100%;
+      padding: 0.52rem 0.75rem;
+      border: 0;
+      border-radius: 0.375rem;
+      background: transparent;
+      color: var(--latte-400);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: start;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .nav-link:hover { background: rgba(255, 255, 255, 0.06); color: var(--latte-200); }
+    .nav-link.active { color: var(--honey-200); background: rgba(218, 178, 64, 0.08); }
+    .nav-link.active::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 50%;
+      inline-size: 2px;
+      block-size: 20px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #dab240, #c49e35);
+    }
+    .nav-link svg { inline-size: 16px; block-size: 16px; flex: none; }
+
+    .sidebar-section-label {
+      padding: 0.9rem 1rem 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--latte-500);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-farms { flex: 1; padding: 0 0.75rem 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; }
+    .sidebar-farm-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      inline-size: 100%;
+      padding: 0.45rem 0.7rem;
+      border: 0;
+      border-radius: 0.375rem;
+      background: transparent;
+      color: var(--latte-400);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      text-align: start;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .sidebar-farm-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--latte-100); }
+    .sidebar-farm-btn.active { color: var(--honey-200); background: rgba(218, 178, 64, 0.08); }
+    .sidebar-farm-btn.active::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 50%;
+      inline-size: 2px;
+      block-size: 16px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #dab240, #c49e35);
+    }
+    .sidebar-farm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar-dot { inline-size: 7px; block-size: 7px; border-radius: 999px; flex: none; }
+    .sidebar-dot.green { background: var(--sage-300); }
+    .sidebar-dot.orange { background: var(--honey-300); }
+    .sidebar-dot.amber { background: #e0b88a; }
+    .sidebar-dot.red { background: var(--clay-300); }
+
+    .sidebar-footer {
+      border-block-start: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 0.75rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--latte-500);
+    }
+    .sidebar-root-path { color: var(--latte-400); word-break: break-all; line-height: 1.4; margin-block-start: 0.2rem; }
+
+    .main-wrap { flex: 1; padding-inline-start: 256px; min-inline-size: 0; }
+    .main-inner { padding: 2.25rem 2.5rem 4rem; max-inline-size: 1220px; position: relative; z-index: 1; }
+    .main-inner:focus { outline: none; }
+
+    .mobile-menu-btn {
+      display: none;
+      position: fixed;
+      inset-block-start: 1rem;
+      inset-inline-start: 1rem;
+      z-index: 50;
+      inline-size: 40px;
+      block-size: 40px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(28, 28, 33, 0.85);
+      backdrop-filter: blur(16px);
+      color: var(--latte-200);
+      cursor: pointer;
+    }
+    .mobile-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    @media (max-width: 960px) {
+      .glass-sidebar { transform: translateX(-100%); }
+      .glass-sidebar.open { transform: translateX(0); }
+      .mobile-menu-btn { display: inline-flex; }
+      .mobile-overlay.open { display: block; }
+      .main-wrap { padding-inline-start: 0; }
+      .main-inner { padding: 4.5rem 1.25rem 3.5rem; }
+    }
+
+    /* Glass Surfaces & Interactive Card Buttons */
+    .surface {
+      border-radius: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(28, 28, 33, 0.65);
+      backdrop-filter: blur(16px) saturate(1.4);
+      -webkit-backdrop-filter: blur(16px) saturate(1.4);
+      box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .card-btn {
+      inline-size: 100%;
+      text-align: start;
+      font: inherit;
+      color: inherit;
+    }
+
+    .card-hover {
+      transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background 200ms ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.5), 0 0 20px -4px rgba(218, 178, 64, 0.08);
+    }
+
+    /* Buttons */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border-radius: 0.375rem;
+      padding: 0.5rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 150ms ease;
+      white-space: nowrap;
+    }
+    .btn svg { inline-size: 14px; block-size: 14px; flex: none; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
+
+    .btn-primary {
+      color: var(--crust-400);
+      border: 1px solid rgba(196, 158, 53, 0.6);
+      background: linear-gradient(135deg, #dab240, #c49e35);
+      box-shadow: 0 2px 12px -2px rgba(218, 178, 64, 0.25);
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-primary:active { filter: brightness(0.95); }
+
+    .btn-secondary {
+      color: var(--latte-100);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(28, 28, 33, 0.7);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); color: var(--latte-50); }
+
+    .btn-ghost { color: var(--latte-300); border: 1px solid transparent; background: transparent; }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.06); color: var(--latte-100); }
+    .btn-sm { padding: 0.38rem 0.75rem; font-size: 0.75rem; }
+
+    .farm-info-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--latte-300);
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 150ms ease;
+    }
+    .farm-info-btn:hover { color: var(--latte-100); background: rgba(255, 255, 255, 0.065); border-color: rgba(255, 255, 255, 0.14); }
+    .farm-info-btn.gold { background: rgba(196, 158, 53, 0.15); color: var(--honey-200); border-color: rgba(196, 158, 53, 0.22); }
+    .farm-info-btn.gold:hover { background: rgba(196, 158, 53, 0.25); border-color: rgba(196, 158, 53, 0.35); }
+    .farm-info-btn svg { inline-size: 13px; block-size: 13px; }
+
+    /* Badges & Score Pips */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border-radius: 9999px;
+      padding: 0.18rem 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+    .badge-gold { background: rgba(168, 137, 44, 0.15); color: var(--honey-200); }
+    .badge-success { background: rgba(80, 106, 68, 0.18); color: var(--sage-100); }
+    .badge-error { background: rgba(136, 68, 54, 0.18); color: var(--clay-100); }
+    .badge-warning { background: rgba(168, 137, 44, 0.15); color: var(--honey-100); }
+    .badge-muted { background: rgba(255, 255, 255, 0.06); color: var(--latte-300); }
+
+    .score-pip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.82rem 0.4rem 0.65rem;
+      border-radius: 9999px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1;
+      border: 1px solid transparent;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    .score-pip svg { inline-size: 1rem; block-size: 1rem; flex: none; }
+    .score-pip-sm { font-size: 0.65rem; padding: 0.22rem 0.5rem 0.22rem 0.38rem; gap: 0.3rem; }
+    .score-pip-sm svg { inline-size: 0.72rem; block-size: 0.72rem; }
+    .score-pip-icon-only { padding: 0.55rem; gap: 0; }
+    .score-pip-icon-only svg { inline-size: 1.15rem; block-size: 1.15rem; }
+    .score-pip-green { color: #b8c7a6; background: linear-gradient(180deg, rgba(98, 126, 84, 0.35), rgba(80, 106, 68, 0.45)); border-color: rgba(118, 145, 102, 0.3); }
+    .score-pip-orange { color: #edd28e; background: linear-gradient(180deg, rgba(196, 158, 53, 0.3), rgba(168, 137, 44, 0.4)); border-color: rgba(218, 178, 64, 0.25); }
+    .score-pip-amber { color: #e0b88a; background: linear-gradient(180deg, rgba(180, 118, 58, 0.32), rgba(155, 100, 48, 0.42)); border-color: rgba(200, 138, 72, 0.28); }
+    .score-pip-red { color: #d8ae9e; background: linear-gradient(180deg, rgba(160, 80, 66, 0.35), rgba(136, 68, 54, 0.45)); border-color: rgba(180, 102, 86, 0.3); }
+    .score-pip-muted { color: #a3998c; background: linear-gradient(180deg, rgba(85, 77, 66, 0.3), rgba(62, 56, 48, 0.4)); border-color: rgba(255, 255, 255, 0.06); }
+    .score-green { color: var(--sage-200); }
+    .score-orange { color: var(--honey-200); }
+    .score-amber { color: #e0b88a; }
+    .score-red { color: var(--clay-100); }
+
+    /* Inputs, Filters & Folder Tabs */
+    .input-primary {
+      inline-size: 100%;
+      border-radius: 0.375rem;
+      padding: 0.55rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--latte-100);
+      background: rgba(15, 15, 18, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .input-primary::placeholder { color: var(--latte-500); }
+    .search-wrap { position: relative; flex: 1; }
+    .search-wrap svg { position: absolute; inset-inline-start: 0.75rem; inset-block-start: 50%; transform: translateY(-50%); inline-size: 16px; block-size: 16px; color: var(--latte-500); pointer-events: none; }
+    .search-wrap .input-primary { padding-inline-start: 2.3rem; }
+
+    .farm-filter-btn { padding: 0.35rem 0.75rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; border-radius: 0.375rem; border: 0; cursor: pointer; color: var(--latte-400); background: transparent; }
+    .farm-filter-btn:hover { color: var(--latte-200); }
+    .farm-filter-btn.active { background: rgba(255, 255, 255, 0.08); color: var(--latte-100); }
+
+    .repo-tabs { display: flex; gap: 0.25rem; border-block-end: 1px solid rgba(255, 255, 255, 0.06); margin-block-end: 1.5rem; overflow-x: auto; }
+    .repo-tab {
+      position: relative;
+      padding: 0.65rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--latte-400);
+      border-radius: 0.5rem 0.5rem 0 0;
+      margin-block-end: -1px;
+      border: 1px solid transparent;
+      border-block-end: none;
+      background: transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .repo-tab:hover:not(.active) { color: var(--latte-200); background: rgba(255, 255, 255, 0.03); }
+    .repo-tab.active { color: var(--honey-200); background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.06); }
+    .repo-tab-count { margin-inline-start: 0.35rem; font-size: 0.72rem; color: var(--latte-500); }
+    .repo-tab.active .repo-tab-count { color: rgba(229, 196, 110, 0.85); }
+
+    /* Headers, Portfolio Cards & Ribbons */
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap; margin-block-end: 2rem; }
+    .page-title-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .page-title { font-size: clamp(1.5rem, 2.5vw, 1.9rem); line-height: 1.2; }
+    .page-sub { margin-block-start: 0.35rem; font-size: 0.85rem; color: var(--latte-400); }
+    .score-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem 1.2rem; margin-block-start: 0.75rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--latte-400); }
+    .score-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+    .header-stats { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+    .header-stat { text-align: end; }
+    .header-stat-val { font-family: var(--font-mono); font-size: 1.55rem; font-weight: 600; color: var(--latte-100); line-height: 1.1; }
+    .header-stat-val.big { font-size: 2.75rem; font-weight: 700; }
+    .header-stat-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--latte-400); margin-block-start: 0.2rem; }
+    .stat-divider { inline-size: 1px; block-size: 32px; background: rgba(255, 255, 255, 0.06); }
+    .stat-divider.tall { block-size: 44px; }
+
+    .filter-bar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-block-end: 1.25rem; }
+    .farm-stack { display: grid; gap: 1rem; }
+    .farm-card-wrap { position: relative; }
+    .farm-card { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem 1.35rem; cursor: pointer; }
+    .farm-card.has-ribbon { padding-block-end: 1.5rem; }
+    .farm-card-title { font-family: var(--font-mono); font-size: 1rem; font-weight: 500; color: var(--latte-100); }
+    .farm-card:hover .farm-card-title { color: var(--honey-200); }
+    .farm-card-meta { margin-block-start: 0.55rem; display: flex; flex-wrap: wrap; gap: 0.45rem 1rem; font-size: 0.76rem; color: var(--latte-400); }
+    .farm-card-meta strong { color: var(--latte-200); font-weight: 500; }
+    .farm-card-right { display: flex; align-items: center; gap: 0.85rem; flex: none; }
+    .chevron { inline-size: 18px; block-size: 18px; color: var(--latte-500); }
+
+    .checklist-ribbon {
+      inline-size: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-block-start: -10px;
+      padding: 19px 1.25rem 0.6rem;
+      border-radius: 0 0 0.75rem 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: rgba(14, 14, 17, 0.75);
+      cursor: pointer;
+    }
+    .checklist-ribbon.complete { block-size: 18px; padding: 0; background: rgba(74, 158, 101, 0.16); border-color: rgba(74, 158, 101, 0.12); }
+    .ribbon-track { flex: 1; block-size: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
+    .ribbon-fill { block-size: 100%; border-radius: 999px; background: rgba(196, 158, 53, 0.55); }
+    .ribbon-stat { font-family: var(--font-mono); font-size: 11px; color: var(--latte-400); }
+    .ribbon-pct { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--latte-300); }
+
+    /* Watermarked Audit Cards, Checklists, Panels & Prose */
+    .art-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-block-end: 1.5rem; }
+    .art-card { position: relative; overflow: hidden; padding: 1.25rem 1.35rem; cursor: pointer; }
+    .art-card img.art-bg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; opacity: 0.08; -webkit-mask-image: linear-gradient(to right, transparent, black); mask-image: linear-gradient(to right, transparent, black); pointer-events: none; }
+    .art-card-inner { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+    .art-card h3, .art-card h4 { font-size: 0.92rem; color: var(--latte-100); }
+    .art-card p { margin: 0.25rem 0 0; font-size: 0.76rem; color: var(--latte-400); line-height: 1.45; }
+
+    .progress-card { padding: 1.25rem 1.4rem; margin-block-end: 1.5rem; border-radius: 0.75rem; }
+    .progress-card.complete { border: 1px solid rgba(98, 126, 84, 0.25); background: linear-gradient(135deg, rgba(22, 50, 32, 0.5) 0%, rgba(30, 60, 38, 0.35) 100%); }
+    .progress-track { block-size: 8px; border-radius: 999px; overflow: hidden; background: rgba(21, 21, 25, 0.85); }
+    .progress-fill { block-size: 100%; border-radius: 999px; background: var(--honey-400); }
+    .progress-card.complete .progress-fill { background: var(--sage-400); }
+
+    .check-group-title { display: flex; align-items: center; gap: 0.75rem; margin: 1.5rem 0 0.75rem; font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: var(--latte-400); }
+    .check-group-title::after { content: ""; flex: 1; block-size: 1px; background: rgba(255, 255, 255, 0.06); }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; padding: 0.95rem 1.1rem; margin-block-end: 0.5rem; }
+    .check-row.complete { opacity: 0.72; }
+    .check-row.skip { opacity: 0.55; }
+    .check-left { display: flex; align-items: center; gap: 0.8rem; min-inline-size: 0; flex: 1; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; padding: 0; }
+    .check-left:disabled { cursor: default; }
+    .check-box { inline-size: 20px; block-size: 20px; border-radius: 4px; border: 1px solid var(--latte-500); display: grid; place-items: center; flex: none; }
+    .check-row.complete .check-box { background: var(--honey-400); border-color: var(--honey-400); color: var(--crust-100); }
+    .check-row.skip .check-box { background: rgba(79, 79, 88, 0.35); border-color: var(--latte-500); color: var(--latte-300); }
+    .check-box svg { inline-size: 14px; block-size: 14px; }
+    .check-title { font-size: 0.9rem; font-weight: 500; color: var(--latte-100); }
+    .check-row.complete .check-title { color: var(--latte-400); text-decoration: line-through; }
+    .check-row.skip .check-title { color: var(--latte-400); text-decoration: line-through; font-style: italic; }
+
+    .breadcrumb { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 500; color: var(--latte-400); margin-block-end: 1.15rem; }
+    .breadcrumb button { border: 0; background: transparent; color: var(--latte-300); font: inherit; padding: 0; cursor: pointer; }
+    .breadcrumb button:hover { color: var(--latte-50); }
+    .breadcrumb svg { inline-size: 14px; block-size: 14px; color: var(--latte-500); }
+    .action-row { margin-block-start: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+    .legacy-banner { display: flex; align-items: flex-start; gap: 0.75rem; border-radius: 0.5rem; border: 1px solid rgba(196, 158, 53, 0.28); background: rgba(168, 137, 44, 0.1); padding: 0.9rem 1.1rem; margin-block-end: 1.5rem; font-size: 0.86rem; color: var(--honey-100); line-height: 1.55; }
+    .legacy-banner code { font-family: var(--font-mono); font-size: 0.8rem; background: rgba(9, 9, 11, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--honey-200); padding: 0.1rem 0.4rem; border-radius: 4px; }
+
+    .breakdown-list { display: grid; gap: 0.5rem; }
+    .breakdown-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 0.85rem; border-radius: 0.45rem; background: rgba(15, 15, 18, 0.55); border: 1px solid rgba(255, 255, 255, 0.04); font-size: 0.86rem; }
+    .breakdown-pts { font-family: var(--font-mono); font-size: 0.78rem; color: var(--honey-200); flex: none; }
+
+    .gate-row { padding: 0.7rem 0.9rem; border-radius: 0.45rem; background: rgba(15, 15, 18, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); margin-block-end: 0.5rem; }
+    .gate-row-top { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-family: var(--font-mono); font-size: 0.8rem; flex-wrap: wrap; }
+    .gate-row pre { margin: 0.5rem 0 0; padding: 0.75rem; border-radius: 0.4rem; background: #0b0b0e; border: 1px solid rgba(255, 255, 255, 0.06); font-family: var(--font-mono); font-size: 0.74rem; color: var(--clay-100); overflow-x: auto; max-block-size: 180px; }
+
+    .inline-form { display: flex; gap: 0.55rem; flex-wrap: wrap; align-items: center; }
+    .inline-form .input-primary { flex: 1 1 200px; }
+
+    .doc-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.95rem 1.15rem; margin-block-end: 0.5rem; cursor: pointer; }
+    .doc-row h4 { font-size: 0.88rem; color: var(--latte-100); }
+    .doc-row code { font-family: var(--font-mono); font-size: 0.74rem; color: var(--latte-400); }
+
+    .doc-watermark { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .doc-watermark img { position: absolute; inset-block-end: 0; inset-inline-end: 0; block-size: 68%; inline-size: 56%; object-fit: cover; filter: grayscale(1); opacity: 0.045; -webkit-mask-image: radial-gradient(ellipse at 100% 100%, black 0%, transparent 70%); mask-image: radial-gradient(ellipse at 100% 100%, black 0%, transparent 70%); }
+
+    .prose-reader { max-inline-size: 900px; margin-inline: auto; }
+    .prose-card { padding: 2.25rem 2.75rem; }
+    @media (max-width: 640px) { .prose-card { padding: 1.5rem 1.25rem; } }
+    .prose { font-family: var(--font-sans); color: var(--latte-200); font-size: var(--prose-size, 0.9375rem); line-height: 1.8; }
+    .prose h1 { font-family: var(--font-mono); color: var(--latte-50); font-size: 1.9em; margin: 0 0 1.4rem; padding-block-end: 0.7rem; border-block-end: 1px solid rgba(255, 255, 255, 0.08); }
+    .prose h2 { font-family: var(--font-mono); color: var(--honey-200); font-size: 1.4em; margin: 2.2rem 0 0.85rem; }
+    .prose h3 { font-family: var(--font-mono); color: var(--sage-100); font-size: 1.18em; margin: 1.75rem 0 0.6rem; }
+    .prose p { margin: 1.05rem 0; }
+    .prose p:first-child { margin-block-start: 0; }
+    .prose strong { color: var(--latte-100); font-weight: 600; }
+    .prose a { color: var(--honey-200); text-decoration: underline; text-underline-offset: 2px; }
+    .prose ul, .prose ol { margin: 0.9rem 0; padding-inline-start: 1.5rem; }
+    .prose li { margin: 0.35rem 0; }
+    .prose code { font-family: var(--font-mono); font-size: 0.85em; border-radius: 4px; background: var(--crust-200); color: var(--honey-200); padding: 0.14rem 0.42rem; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .prose pre { overflow-x: auto; border-radius: 0.5rem; background: #101014; border: 1px solid rgba(255, 255, 255, 0.06); padding: 1.15rem 1.25rem; margin: 1.4rem 0; font-family: var(--font-mono); font-size: 0.85em; line-height: 1.65; }
+    .prose pre code { background: transparent; border: 0; padding: 0; color: #ddd3c2; }
+    .prose blockquote { margin: 1.35rem 0; border-inline-start: 2px solid rgba(98, 126, 84, 0.55); padding: 0.8rem 1.1rem; border-radius: 0 0.4rem 0.4rem 0; font-style: italic; color: var(--latte-300); background: rgba(28, 28, 33, 0.45); }
+    .prose table { inline-size: 100%; margin: 1.4rem 0; font-size: 0.88em; border-collapse: separate; border-spacing: 0; border-radius: 0.5rem; border: 1px solid rgba(255, 255, 255, 0.06); overflow: hidden; }
+    .prose th { padding: 0.7rem 1rem; text-align: start; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #f2ead8; background: rgba(15, 15, 18, 0.92); border-block-end: 2px solid rgba(196, 158, 53, 0.22); }
+    .prose td { padding: 0.7rem 1rem; color: var(--latte-200); border-block-end: 1px solid rgba(255, 255, 255, 0.04); }
+    .prose hr { margin: 1.8rem 0; border: 0; block-size: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08) 20%, rgba(218, 178, 64, 0.16) 50%, rgba(255, 255, 255, 0.08) 80%, transparent); }
+
+    .text-size-controls { position: fixed; inset-block-end: 1.5rem; inset-inline-end: 1.5rem; z-index: 30; display: flex; flex-direction: column; gap: 0.35rem; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5)); }
+    .text-size-btn { inline-size: 36px; block-size: 36px; border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(15, 15, 18, 0.9); color: var(--latte-200); font-family: var(--font-mono); font-size: 12px; font-weight: 500; display: grid; place-items: center; cursor: pointer; }
+
+    dialog.farm-modal { margin: auto; padding: 1.5rem; inline-size: min(500px, 92vw); border-radius: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(16, 16, 20, 0.96); color: var(--latte-200); box-shadow: 0 20px 60px -12px rgba(0, 0, 0, 0.75); }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-block-end: 1rem; }
+    .modal-head h2 { font-size: 1.05rem; }
+    .modal-close { border: 0; background: transparent; color: var(--latte-400); cursor: pointer; padding: 0.25rem 0.45rem; border-radius: 0.375rem; }
+    .modal-close:hover { color: var(--latte-50); background: rgba(255, 255, 255, 0.06); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-block-start: 1.1rem; }
+    .help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.75rem 0 1rem; }
+    .help-item { padding: 0.6rem 0.75rem; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.03); font-size: 0.8rem; color: var(--latte-200); }
+    .help-item small { display: block; margin-block-start: 0.15rem; font-size: 0.7rem; color: var(--latte-400); }
+
+    @keyframes slide-up { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .animate-in { animation: slide-up 0.22s ease-out; }
+    .empty-state { padding: 3rem 1.5rem; text-align: center; color: var(--latte-400); }
+    .empty-state h3 { color: var(--latte-200); margin-block-end: 0.35rem; font-size: 1rem; }
+</style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+  <div id="sr-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="sidebar">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+    </svg>
+  </button>
+  <div class="mobile-overlay" id="mobile-overlay" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="glass-sidebar" id="sidebar" aria-label="Workspace navigation">
+      <button type="button" class="sidebar-logo" id="logo-home" aria-label="All Local Farms">
+        <img src="/assets/logo.webp" alt="Farmwork Local Farm Viewer" />
+      </button>
+
+      <nav class="sidebar-nav" aria-label="Primary">
+        <button type="button" class="nav-link active" id="nav-farms" aria-current="page">
+          <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75" />
+          </svg>
+          Farms
+        </button>
+        <button type="button" class="nav-link" id="nav-checklists">
+          <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Checklists
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label">
+        <span>Local Repos</span>
+        <button type="button" class="btn-ghost" id="refresh-btn" aria-label="Rescan local disk" title="Rescan local disk" style="padding:2px 6px;font-size:11px;border-radius:4px">↻</button>
+      </div>
+      <div class="sidebar-farms" id="sidebar-farms"></div>
+
+      <div class="sidebar-footer">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span>LOCAL FARM VIEWER · v3</span>
+          <span id="live-pill" style="display:inline-flex;align-items:center;gap:0.3rem;font-size:10px;color:var(--sage-200)" title="Watching local files for live updates">
+            <span style="inline-size:6px;block-size:6px;border-radius:999px;background:var(--sage-300)" aria-hidden="true"></span>
+            LIVE
+          </span>
+        </div>
+        <div class="sidebar-root-path" id="root-path">Scanning...</div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <div id="doc-watermark" aria-hidden="true"></div>
+      <main class="main-inner" id="main" tabindex="-1">
+        <div class="empty-state">Loading local farms...</div>
+      </main>
+    </div>
+  </div>
+
+  <div class="text-size-controls" id="text-size-controls" hidden role="group" aria-label="Document font size controls">
+    <button type="button" class="text-size-btn" id="text-inc" aria-label="Increase text size" title="Increase text size">+</button>
+    <button type="button" class="text-size-btn" id="text-reset" aria-label="Reset text size" title="Reset text size">15</button>
+    <button type="button" class="text-size-btn" id="text-dec" aria-label="Decrease text size" title="Decrease text size">−</button>
+  </div>
+
+  <dialog id="help-dialog" class="farm-modal" closedby="any" aria-labelledby="help-dialog-title">
+    <div class="modal-head">
+      <h2 id="help-dialog-title">What is a Farm?</h2>
+      <form method="dialog">
+        <button type="submit" class="modal-close" aria-label="Close help">✕</button>
+      </form>
+    </div>
+    <p style="font-size:0.86rem;line-height:1.6;margin:0 0 1rem;color:var(--latte-300)">
+      A <strong style="color:var(--latte-50)">Farm</strong> is a project kept out of Trash Mountain using plain Markdown, Beads, and a maintained Justfile stored right in git.
+    </p>
+    <div style="font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--latte-400)">Core Files</div>
+    <div class="help-grid">
+      <div class="help-item"><code>_AUDIT/FARMHOUSE.md</code><small>Deterministic 0–10 health report</small></div>
+      <div class="help-item"><code>_AUDIT/CHECKLIST.md</code><small>Living engineering standards</small></div>
+      <div class="help-item"><code>.beads/ &amp; justfile</code><small>Task graph &amp; maintained recipes</small></div>
+      <div class="help-item"><code>_PLANS/*.md</code><small>Plan-before-implement specs</small></div>
+    </div>
+    <p style="font-size:0.78rem;line-height:1.55;margin:0;color:var(--latte-400)">
+      Past Farmwork (v1/v2) repos open read-only so nothing is ever auto-modified. Run <code>farmwork init --reinstall</code> inside a repo to upgrade.
+    </p>
+  </dialog>
+
+  <dialog id="compost-dialog" class="farm-modal" closedby="any" aria-labelledby="compost-dialog-title">
+    <div class="modal-head">
+      <h2 id="compost-dialog-title">Compost Idea</h2>
+      <form method="dialog">
+        <button type="submit" class="modal-close" aria-label="Close dialog">✕</button>
+      </form>
+    </div>
+    <p id="compost-target-label" style="font-size:0.86rem;color:var(--latte-300);margin:0 0 0.85rem"></p>
+    <form id="compost-form">
+      <label for="compost-reason" class="sr-only">Reason for retiring this idea</label>
+      <input class="input-primary" id="compost-reason" name="reason" value="Out of scope" required autofocus placeholder="Why are you retiring this idea?" />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="compost-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Move to Compost</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // Explicit Viewer Navigation & Run State Machine (prevents impossible view/tab/panel combinations)
+    const VALID_TABS = new Set(["overview", "beads", "justfile", "checklists", "ideas", "plans", "docs"]);
+
+    const state = {
+      root: "",
+      farms: [],
+      route: { kind: "farms" }, // { kind: "farms" } | { kind: "checklists" } | { kind: "farm", path, tab } | { kind: "doc", path, docPath, returnTab }
+      detail: null,
+      activePanel: { kind: "none" }, // { kind: "none" } | { kind: "gates", data } | { kind: "security", data } | { kind: "quality", data } | { kind: "just", data }
+      filterText: "",
+      filterGen: "all",
+      prosePx: 15,
+      pendingCompostTitle: null,
+      beadFocusId: null,
+    };
+
+    function transitionRoute(event) {
+      switch (event.type) {
+        case "GO_FARMS":
+          state.route = { kind: "farms" };
+          return;
+        case "GO_CHECKLISTS":
+          state.route = { kind: "checklists" };
+          return;
+        case "OPEN_FARM": {
+          const tab = VALID_TABS.has(event.tab) ? event.tab : "overview";
+          const switchingFarm = state.route.path !== event.path;
+          state.route = { kind: "farm", path: event.path, tab };
+          if (switchingFarm) {
+            state.detail = null;
+            state.activePanel = { kind: "none" };
+            state.beadFocusId = null;
+          }
+          return;
+        }
+        case "SWITCH_TAB":
+          if (state.route.kind === "farm" && VALID_TABS.has(event.tab)) {
+            state.route = { ...state.route, tab: event.tab };
+          }
+          return;
+        case "OPEN_DOC":
+          if (state.route.kind === "farm" || state.route.kind === "doc") {
+            const returnTab = state.route.kind === "farm" ? state.route.tab : state.route.returnTab;
+            state.route = { kind: "doc", path: state.route.path, docPath: event.docPath, returnTab };
+          }
+          return;
+        case "BACK_TO_FARM":
+          if (state.route.kind === "doc") {
+            state.route = { kind: "farm", path: state.route.path, tab: state.route.returnTab || "overview" };
+          }
+          return;
+      }
+    }
+
+    function announce(msg) {
+      const el = document.getElementById("sr-status");
+      if (el) el.textContent = msg;
+    }
+
+    const esc = (s) =>
+      String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    async function runSafe(fn) {
+      try {
+        await fn();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        state.activePanel = { kind: "error", message: msg };
+        announce("Error: " + msg);
+        render();
+      }
+    }
+
+    const ICONS = {
+      barn: '<svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M223.85 216H24v-96a257 257 0 0 1 56.2 6.21l-.2-.07V80l64-48l64 48v41.11a255 255 0 0 0-40 7V96h-48v42.61A256.8 256.8 0 0 1 223.85 216" opacity="0.2"/><path d="M232 160a8 8 0 0 0 0-16a232.2 232.2 0 0 0-65.8 9.47q-9-5.78-18.46-10.78A246.3 246.3 0 0 1 232 128a8 8 0 0 0 0-16c-5.36 0-10.69.18-16 .49V80a8 8 0 0 0-3.2-6.4l-64-48a8 8 0 0 0-9.6 0l-64 48A8 8 0 0 0 72 80v36.37A266.3 266.3 0 0 0 24 112a8 8 0 0 0 0 16a247 247 0 0 1 193.61 93a8 8 0 1 0 12.48-10q-7.59-9.5-15.94-18.14c5.92-.57 11.89-.86 17.85-.86a8 8 0 0 0 0-16a201.5 201.5 0 0 0-32.59 2.65q-7.75-6.92-16-13.16A216.5 216.5 0 0 1 232 160m-104-26.76V104h32v17.94a262.5 262.5 0 0 0-31.93 11.33ZM88 84l56-42l56 42v29.93q-12.12 1.45-24 4V96a8 8 0 0 0-8-8h-48a8 8 0 0 0-8 8v31q-11.79-4.15-24-7.18Zm48.83 136.43a8 8 0 0 1-11.09 2.23A183.15 183.15 0 0 0 24 192a8 8 0 0 1 0-16a199.1 199.1 0 0 1 110.6 33.34a8 8 0 0 1 2.23 11.09m49.54-10.14a8 8 0 1 1-11.2 11.42A214.8 214.8 0 0 0 24 160a8 8 0 0 1 0-16a230.7 230.7 0 0 1 162.37 66.29"/></svg>',
+      warn: '<svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126Z" /></svg>',
+      tractor: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 18a3 3 0 0 1-6 0a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11.001C16.105 4 17 4.895 17 5.999L20 6c2 0 2 2.896 2 4v6a2 2 0 0 1-2 2h-1a3 3 0 0 1-6 0zM4 6v9h11V6zm13 2v4h3V8zm-1 11a1 1 0 1 0 0-2a1 1 0 0 0 0 2m-9 0a1 1 0 1 0 0-2a1 1 0 0 0 0 2"/></svg>',
+      flame: '<svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208 144a80 80 0 0 1-160 0c0-30.57 14.42-58.26 31-80l33 32l26.27-72C159.86 41.92 208 88.15 208 144" opacity="0.2"/><path d="M183.89 153.34a57.6 57.6 0 0 1-46.56 46.55a9 9 0 0 1-1.33.11a8 8 0 0 1-1.32-15.89c16.57-2.79 30.63-16.85 33.44-33.45a8 8 0 0 1 15.78 2.68ZM216 144a88 88 0 0 1-176 0c0-27.92 11-56.47 32.66-84.85a8 8 0 0 1 11.93-.89l24.12 23.41l22-60.41a8 8 0 0 1 12.63-3.41C165.21 36 216 84.55 216 144m-16 0c0-46.09-35.79-85.92-58.21-106.33l-22.27 61.07a8 8 0 0 1-13.09 3L80.06 76.16C64.09 99.21 56 122 56 144a72 72 0 0 0 144 0"/></svg>',
+      chevron: '<svg aria-hidden="true" class="chevron" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>',
+      check: '<svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2.6" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>',
+      x: '<svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>',
+    };
+
+    function scoreTier(score) {
+      if (score >= 9) return { pip: "score-pip-green", color: "score-green", dot: "green", icon: ICONS.barn };
+      if (score >= 7) return { pip: "score-pip-orange", color: "score-orange", dot: "orange", icon: ICONS.warn };
+      if (score >= 5) return { pip: "score-pip-amber", color: "score-amber", dot: "amber", icon: ICONS.tractor };
+      return { pip: "score-pip-red", color: "score-red", dot: "red", icon: ICONS.flame };
+    }
+
+    function scorePipHtml(score, { iconOnly = false } = {}) {
+      const t = scoreTier(score);
+      if (iconOnly) return `<span class="score-pip score-pip-icon-only ${t.pip}" aria-hidden="true">${t.icon}</span>`;
+      return `<span class="score-pip ${t.pip}" aria-label="Score ${score} out of 10">${t.icon}${score}</span>`;
+    }
+
+    function renderInline(text) {
+      const codeSpans = [];
+      let safe = esc(text).replace(/`([^`]+)`/g, (_, inner) => {
+        const idx = codeSpans.push("<code>" + inner + "</code>") - 1;
+        return "\u0000CODE" + idx + "\u0000";
+      });
+      safe = safe
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[\s(>])_([^_\n]+)_(?=[\s.,;:!?)<]|$)/g, "$1<em>$2</em>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      return safe.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeSpans[Number(idx)]);
+    }
+
+    function renderMarkdown(md) {
+      if (!md) return "<p><em>Empty document.</em></p>";
+      const lines = md.replace(/\r\n/g, "\n").split("\n");
+      let html = "";
+      let blockState = "none"; // "none" | "code" | "ul" | "ol" | "table"
+
+      const closeNonCode = () => {
+        if (blockState === "ul" || blockState === "ol") html += "</" + blockState + ">";
+        else if (blockState === "table") html += "</tbody></table>";
+        if (blockState !== "code") blockState = "none";
+      };
+
+      for (const line of lines) {
+        if (line.trim().startsWith("```")) {
+          if (blockState === "code") { html += "</code></pre>"; blockState = "none"; }
+          else { closeNonCode(); html += "<pre><code>"; blockState = "code"; }
+          continue;
+        }
+        if (blockState === "code") { html += esc(line) + "\n"; continue; }
+        if (/^\s*$/.test(line)) { closeNonCode(); continue; }
+        if (/^---+$/.test(line.trim())) { closeNonCode(); html += "<hr>"; continue; }
+
+        if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
+          if (blockState !== "table") closeNonCode();
+          const cells = line.trim().split("|").slice(1, -1).map((c) => c.trim());
+          if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+          if (blockState !== "table") {
+            html += "<table><thead><tr>" + cells.map((c) => "<th>" + renderInline(c) + "</th>").join("") + "</tr></thead><tbody>";
+            blockState = "table";
+          } else {
+            html += "<tr>" + cells.map((c) => "<td>" + renderInline(c) + "</td>").join("") + "</tr>";
+          }
+          continue;
+        }
+
+        if (blockState === "table") closeNonCode();
+
+        const h = line.match(/^(#{1,4})\s+(.+)$/);
+        if (h) { closeNonCode(); html += "<h" + h[1].length + ">" + renderInline(h[2]) + "</h" + h[1].length + ">"; continue; }
+        if (line.startsWith("> ")) { closeNonCode(); html += "<blockquote><p>" + renderInline(line.slice(2)) + "</p></blockquote>"; continue; }
+
+        const oli = line.match(/^\s*\d+\.\s+(.+)$/);
+        if (oli) {
+          if (blockState !== "ol") { closeNonCode(); html += "<ol>"; blockState = "ol"; }
+          html += "<li>" + renderInline(oli[1]) + "</li>";
+          continue;
+        }
+
+        const li = line.match(/^\s*[-*]\s+(.+)$/);
+        if (li) {
+          if (blockState !== "ul") { closeNonCode(); html += "<ul>"; blockState = "ul"; }
+          const task = li[1].match(/^\[([ xX-])\]\s+(.+)$/);
+          if (task) {
+            const sym = task[1] === " " ? "☐" : task[1] === "-" ? "⊘" : "☑";
+            html += "<li>" + sym + " " + renderInline(task[2]) + "</li>";
+          } else {
+            html += "<li>" + renderInline(li[1]) + "</li>";
+          }
+          continue;
+        }
+
+        closeNonCode();
+        html += "<p>" + renderInline(line) + "</p>";
+      }
+      if (blockState === "code") html += "</code></pre>";
+      else closeNonCode();
+      return html;
+    }
+
+    async function api(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function docArtForPath(p) {
+      const low = String(p || "").toLowerCase();
+      if (low.includes("farmhouse")) return "/assets/audit-farmhouse.webp";
+      if (low.includes("security")) return "/assets/audit-security.webp";
+      if (low.includes("perform")) return "/assets/audit-performance.webp";
+      if (low.includes("accessib")) return "/assets/audit-accessibility.webp";
+      if (low.includes("code_quality") || low.includes("code-quality")) return "/assets/audit-code-quality.webp";
+      if (low.includes("garden")) return "/assets/audit-garden.webp";
+      if (low.includes("compost")) return "/assets/audit-compost.webp";
+      if (low.includes("test") || low.includes("checklist")) return "/assets/audit-tests.webp";
+      return "/assets/main-bg.webp";
+    }
+
+    function closeMobileMenu() {
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("mobile-overlay").classList.remove("open");
+      document.getElementById("mobile-menu-btn")?.setAttribute("aria-expanded", "false");
+    }
+
+    function renderSidebar() {
+      document.getElementById("root-path").textContent = state.root;
+      const isFarms = state.route.kind === "farms";
+      const isChecks = state.route.kind === "checklists";
+      const navFarms = document.getElementById("nav-farms");
+      const navChecks = document.getElementById("nav-checklists");
+      navFarms.classList.toggle("active", isFarms);
+      navChecks.classList.toggle("active", isChecks);
+      navFarms.setAttribute("aria-current", isFarms ? "page" : "false");
+      navChecks.setAttribute("aria-current", isChecks ? "page" : "false");
+
+      const list = document.getElementById("sidebar-farms");
+      if (state.farms.length === 0) {
+        list.innerHTML = '<div style="padding:0.5rem 0.7rem;font-size:11px;color:var(--latte-500)">No farms found</div>';
+        return;
+      }
+      list.innerHTML = state.farms.map((f) => {
+        const t = scoreTier(f.score);
+        const active = (state.route.kind === "farm" || state.route.kind === "doc") && state.route.path === f.path;
+        return `
+          <button type="button" class="sidebar-farm-btn ${active ? "active" : ""}" data-open-farm="${esc(f.path)}" aria-current="${active ? "page" : "false"}">
+            <span class="sidebar-farm-name">${esc(f.projectName)}</span>
+            <span style="display:flex;align-items:center;gap:0.4rem;flex:none">
+              ${f.install?.isLegacy ? '<span style="font-size:9px;color:var(--honey-300);opacity:0.85">v1/2</span>' : ""}
+              <span class="sidebar-dot ${t.dot}" aria-hidden="true" title="${f.score}/10"></span>
+            </span>
+          </button>
+        `;
+      }).join("");
+
+      for (const btn of list.querySelectorAll("[data-open-farm]")) {
+        btn.addEventListener("click", () => {
+          closeMobileMenu();
+          openFarm(btn.dataset.openFarm, "overview");
+        });
+      }
+    }
+
+    function renderLegacyBanner(health) {
+      if (!health?.install?.isLegacy) return "";
+      return `
+        <div class="legacy-banner" role="status">
+          <span style="font-size:1rem;line-height:1" aria-hidden="true">⚠</span>
+          <div>
+            <strong>Past Farmwork (${esc(health.install.generation)}) project — Read-Only Mode.</strong>
+            Farmwork v3 never auto-updates past Farmwork apps. Browse safely here; run <code>farmwork init --reinstall</code> to upgrade.
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFarmsIndex() {
+      const main = document.getElementById("main");
+      const farms = state.farms;
+      const totalDocs = farms.reduce((sum, f) => sum + (f.docCount || 0), 0);
+      const avgScore = farms.length ? Number((farms.reduce((s, f) => s + f.score, 0) / farms.length).toFixed(1)) : 0;
+      const farmsWithChecks = farms.filter((f) => f.metrics.checklistActive > 0);
+      const avgCheck = farmsWithChecks.length
+        ? Math.round(farmsWithChecks.reduce((s, f) => s + f.metrics.checklistPercent, 0) / farmsWithChecks.length)
+        : 0;
+      const avgTier = scoreTier(avgScore);
+
+      const filtered = farms.filter((f) => {
+        if (state.filterGen === "v3" && f.install?.isLegacy) return false;
+        if (state.filterGen === "legacy" && !f.install?.isLegacy) return false;
+        if (state.filterText && !f.projectName.toLowerCase().includes(state.filterText) && !f.stack.toLowerCase().includes(state.filterText)) return false;
+        return true;
+      });
+
+      main.innerHTML = `
+        <div class="page-header animate-in">
+          <div>
+            <div class="page-title-row">
+              <h1 class="page-title">Farms</h1>
+              <button type="button" class="farm-info-btn" id="open-help-btn">Help</button>
+              <a href="https://farmwork.dev" target="_blank" rel="noopener noreferrer" class="farm-info-btn gold">farmwork.dev</a>
+            </div>
+            <div class="score-legend">
+              <span><span class="score-pip score-pip-sm score-pip-green">${ICONS.barn}9+</span> Healthy</span>
+              <span><span class="score-pip score-pip-sm score-pip-orange">${ICONS.warn}7–8</span> Needs Work</span>
+              <span><span class="score-pip score-pip-sm score-pip-amber">${ICONS.tractor}5–6</span> Struggling</span>
+              <span><span class="score-pip score-pip-sm score-pip-red">${ICONS.flame}1–4</span> Critical</span>
+            </div>
+          </div>
+          <div class="header-stats">
+            <div class="header-stat"><div class="header-stat-val">${farms.length}</div><div class="header-stat-lbl">Farms</div></div>
+            <div class="stat-divider"></div>
+            <div class="header-stat"><div class="header-stat-val" style="color:var(--honey-200)">${totalDocs}</div><div class="header-stat-lbl">Documents</div></div>
+            ${farms.length ? `<div class="stat-divider"></div><div style="display:flex;align-items:center;gap:0.75rem"><div class="header-stat"><div class="header-stat-val ${avgTier.color}">${avgScore}</div><div class="header-stat-lbl">Avg Score</div></div>${scorePipHtml(avgScore, { iconOnly: true })}</div>` : ""}
+            ${farmsWithChecks.length ? `<div class="stat-divider"></div><div class="header-stat"><div class="header-stat-val" style="color:${avgCheck >= 90 ? "var(--sage-200)" : avgCheck >= 60 ? "var(--honey-200)" : "var(--latte-300)"}">${avgCheck}%</div><div class="header-stat-lbl">Checklists</div></div>` : ""}
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+            <label for="farm-search" class="sr-only">Search farms by name or stack</label>
+            <input type="search" id="farm-search" class="input-primary" placeholder="Search farms by name or stack..." value="${esc(state.filterText)}" />
+          </div>
+          <div role="group" aria-label="Filter by generation" style="display:flex;gap:0.25rem">
+            <button type="button" class="farm-filter-btn ${state.filterGen === "all" ? "active" : ""}" data-gen="all" aria-pressed="${state.filterGen === "all"}">All</button>
+            <button type="button" class="farm-filter-btn ${state.filterGen === "v3" ? "active" : ""}" data-gen="v3" aria-pressed="${state.filterGen === "v3"}">v3 Active</button>
+            <button type="button" class="farm-filter-btn ${state.filterGen === "legacy" ? "active" : ""}" data-gen="legacy" aria-pressed="${state.filterGen === "legacy"}">Legacy</button>
+          </div>
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="surface empty-state">
+            <h3>No Farmwork repositories found</h3>
+            <p style="font-size:0.86rem;margin:0.35rem 0 0">Run <code>farmwork init</code> inside a project folder to initialize Farmwork v3.</p>
+          </div>
+        ` : `
+          <div class="farm-stack">
+            ${filtered.map((f) => {
+              const hasChecklist = f.metrics.checklistActive > 0;
+              const checkComplete = hasChecklist && f.metrics.checklistPercent === 100;
+              return `
+                <div class="farm-card-wrap animate-in">
+                  <button type="button" class="surface card-btn card-hover farm-card ${hasChecklist ? "has-ribbon" : ""}" data-card-farm="${esc(f.path)}">
+                    <span style="min-inline-size:0;flex:1;display:block">
+                      <span style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                        <span class="farm-card-title">${esc(f.projectName)}</span>
+                        ${f.install?.isLegacy ? `<span class="badge badge-warning">Legacy ${esc(f.install.generation)}</span>` : '<span class="badge badge-success">Active v3</span>'}
+                        <span class="badge badge-muted">${esc(f.stack)}</span>
+                      </span>
+                      <span class="farm-card-meta">
+                        <span>Branch: <strong>${esc(f.git.branch || "no-git")}</strong>${f.git.dirtyCount ? ` (${f.git.dirtyCount} dirty)` : ""}</span>
+                        <span>Docs: <strong>${f.docCount || 0}</strong></span>
+                        <span>Tests: <strong>${f.metrics.testFiles}</strong></span>
+                        <span>Plans: <strong>${f.metrics.completedPlans}/${f.metrics.totalPlans}</strong></span>
+                        <span>Ideas: <strong style="color:var(--honey-200)">${f.metrics.activeIdeas}</strong></span>
+                        ${f.beads?.initialized ? `<span>Beads: <strong style="color:var(--sage-200)">${f.beads.summary.ready} ready</strong></span>` : ""}
+                        ${f.justfile?.exists ? `<span>Just: <strong>${f.justfile.recipes.length}</strong></span>` : ""}
+                      </span>
+                    </span>
+                    <span class="farm-card-right">${scorePipHtml(f.score)}${ICONS.chevron}</span>
+                  </button>
+                  ${hasChecklist ? (checkComplete ? `
+                    <button type="button" class="checklist-ribbon complete" data-card-check="${esc(f.path)}" aria-label="${esc(f.projectName)} checklist 100% complete"></button>
+                  ` : `
+                    <button type="button" class="checklist-ribbon" data-card-check="${esc(f.path)}" aria-label="Open ${esc(f.projectName)} checklist (${f.metrics.checklistPercent}%)">
+                      <span class="ribbon-track"><span class="ribbon-fill" style="width:${f.metrics.checklistPercent}%"></span></span>
+                      <span class="ribbon-stat">${f.metrics.checklistCompleted}/${f.metrics.checklistActive}</span>
+                      <span class="ribbon-pct">${f.metrics.checklistPercent}%</span>
+                    </button>
+                  `) : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `}
+      `;
+
+      main.querySelector("#open-help-btn")?.addEventListener("click", () => document.getElementById("help-dialog").showModal());
+      main.querySelector("#farm-search")?.addEventListener("input", (e) => {
+        state.filterText = e.target.value.trim().toLowerCase();
+        render();
+        const inp = document.getElementById("farm-search");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      for (const b of main.querySelectorAll("[data-gen]")) b.addEventListener("click", () => { state.filterGen = b.dataset.gen; render(); });
+      for (const card of main.querySelectorAll("[data-card-farm]")) card.addEventListener("click", () => openFarm(card.dataset.cardFarm, "overview"));
+      for (const rib of main.querySelectorAll("[data-card-check]")) rib.addEventListener("click", () => openFarm(rib.dataset.cardCheck, "checklists"));
+    }
+
+    function renderChecklistsPortfolio() {
+      const main = document.getElementById("main");
+      main.innerHTML = `
+        <div class="page-header animate-in">
+          <div>
+            <h1 class="page-title">Checklists</h1>
+            <p class="page-sub">Living engineering standards across your local Farmwork repositories</p>
+          </div>
+        </div>
+        <div class="art-grid">
+          ${state.farms.map((f) => {
+            const pct = f.metrics.checklistPercent;
+            const complete = f.metrics.checklistActive > 0 && pct === 100;
+            return `
+              <button type="button" class="surface card-btn card-hover" style="padding:1.25rem 1.35rem;cursor:pointer" data-jump-check="${esc(f.path)}">
+                <span style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-block-end:0.85rem">
+                  <span class="farm-card-title">${esc(f.projectName)}</span>
+                  <span style="font-family:var(--font-mono);font-size:1rem;font-weight:600;color:${complete ? "var(--sage-200)" : "var(--honey-200)"}">${pct}%</span>
+                </span>
+                <span class="progress-track" style="display:block;block-size:6px;margin-block-end:0.65rem">
+                  <span class="progress-fill" style="display:block;width:${pct}%;background:${complete ? "var(--sage-400)" : "var(--honey-400)"}"></span>
+                </span>
+                <span style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--latte-400)">
+                  <span>${f.metrics.checklistCompleted}/${f.metrics.checklistActive} active</span>
+                  <span>${f.install?.isLegacy ? "Legacy (read-only)" : esc(f.stack)}</span>
+                </span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      `;
+      for (const card of main.querySelectorAll("[data-jump-check]")) card.addEventListener("click", () => openFarm(card.dataset.jumpCheck, "checklists"));
+    }
+
+    function renderActivePanel() {
+      const p = state.activePanel;
+      if (!p || p.kind === "none") return "";
+      if (p.kind === "error") {
+        return `
+          <section class="surface animate-in" role="alert" style="padding:1.1rem 1.35rem;margin-block-end:1.5rem;border-color:rgba(180,102,86,0.4)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem">
+              <h2 style="font-size:0.95rem;color:var(--clay-100)">Action Failed</h2>
+              <span class="badge badge-error">Error</span>
+            </div>
+            <p style="margin:0.45rem 0 0;font-size:0.84rem;color:var(--latte-200)">${esc(p.message)}</p>
+          </section>
+        `;
+      }
+      if (p.kind === "gates") {
+        const g = p.data;
+        return `
+          <section class="surface animate-in" aria-label="Quality gates result" style="padding:1.25rem 1.4rem;margin-block-end:1.5rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-block-end:0.85rem">
+              <h2 style="font-size:0.95rem">Quality Gates</h2>
+              <span class="badge ${g.allPassed ? "badge-success" : "badge-error"}">${g.allPassed ? "All Passed" : "Failures Found"}</span>
+            </div>
+            ${g.results.map((r) => `
+              <div class="gate-row">
+                <div class="gate-row-top">
+                  <span>
+                    <span style="color:${r.status === "passed" ? "var(--sage-200)" : r.status === "skipped" ? "var(--latte-400)" : "var(--clay-100)"}">${r.status === "passed" ? "✓" : r.status === "skipped" ? "○" : "✗"}</span>
+                    <strong style="margin-inline-start:0.35rem;color:var(--latte-100)">${esc(r.gate)}</strong>
+                    <span style="color:var(--latte-400);margin-inline-start:0.5rem">${esc(r.command || "(not configured)")}</span>
+                  </span>
+                  <span style="color:var(--latte-400)">${r.durationMs}ms</span>
+                </div>
+                ${r.status === "failed" && r.output ? `<pre>${esc(r.output)}</pre>` : ""}
+              </div>
+            `).join("")}
+          </section>
+        `;
+      }
+      if (p.kind === "security") {
+        const s = p.data;
+        return `
+          <section class="surface animate-in" aria-label="Security scan result" style="padding:1.25rem 1.4rem;margin-block-end:1.5rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-block-end:0.85rem">
+              <h2 style="font-size:0.95rem">Security Scan (${s.filesScanned} files scanned)</h2>
+              <span class="badge ${s.passed ? "badge-success" : "badge-error"}">${s.passed ? "Clean" : "Issues Found"}</span>
+            </div>
+            ${s.secretFindings.length === 0
+              ? '<div class="gate-row"><div class="gate-row-top"><span><span style="color:var(--sage-200)">✓</span> <strong style="margin-inline-start:0.35rem">Secrets &amp; Sensitive Files</strong></span><span style="color:var(--latte-400)">0 findings</span></div></div>'
+              : s.secretFindings.map((f) => `<div class="gate-row"><div class="gate-row-top"><span><span style="color:var(--clay-100)">✗</span> <strong>${esc(f.type)}</strong> <code>${esc(f.file)}${f.line ? ":" + f.line : ""}</code></span><span class="badge badge-error">${esc(f.severity)}</span></div></div>`).join("")}
+            <div class="gate-row">
+              <div class="gate-row-top">
+                <span><strong style="color:var(--latte-100)">Dependency Audit</strong> <span style="color:var(--latte-400);margin-inline-start:0.5rem">${esc(s.dependencyAudit.command || s.dependencyAudit.reason || "")}</span></span>
+                <span class="badge ${s.dependencyAudit.status === "passed" ? "badge-success" : s.dependencyAudit.status === "skipped" ? "badge-muted" : "badge-error"}">${esc(s.dependencyAudit.status)}</span>
+              </div>
+              ${s.dependencyAudit.status === "failed" && s.dependencyAudit.output ? `<pre>${esc(s.dependencyAudit.output)}</pre>` : ""}
+            </div>
+          </section>
+        `;
+      }
+      if (p.kind === "quality") {
+        const q = p.data;
+        return `
+          <section class="surface animate-in" aria-label="Code and state machine scan" style="padding:1.25rem 1.4rem;margin-block-end:1.5rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-block-end:0.85rem">
+              <h2 style="font-size:0.95rem">Code &amp; State Machine Scan (${q.sourceFilesScanned} source files)</h2>
+              <span class="badge ${q.clean ? "badge-success" : "badge-warning"}">${q.clean ? "Clean" : "Hotspots Found"}</span>
+            </div>
+            ${q.clean ? '<div class="gate-row"><div class="gate-row-top"><span><span style="color:var(--sage-200)">✓</span> 0 oversized files, 0 implicit state-machine hotspots, 0 debug breakpoints</span></div></div>' : ""}
+            ${q.oversizedFiles.map((f) => `<div class="gate-row"><div class="gate-row-top"><span><strong>Oversized</strong> <code>${esc(f.file)}</code> (${f.lines}L &gt; ${f.limit}L)</span><span class="badge badge-warning">Split</span></div></div>`).join("")}
+            ${q.stateMachineHotspots.map((h) => `<div class="gate-row"><div class="gate-row-top"><span><strong>State Machine</strong> <code>${esc(h.file)}</code> — ${esc(h.detail)}</span><span class="badge badge-warning">${esc(h.severity)}</span></div></div>`).join("")}
+            ${q.debugNoise.map((d) => `<div class="gate-row"><div class="gate-row-top"><span><strong>Debug</strong> <code>${esc(d.file)}:${d.line}</code> — ${esc(d.type)}</span><span class="badge badge-error">Remove</span></div></div>`).join("")}
+            ${q.stateMachineHotspots.length ? `<p style="margin:0.5rem 0 0;font-size:0.78rem;color:var(--latte-300)">${esc(q.stateRecommendation)}</p>` : ""}
+          </section>
+        `;
+      }
+      return "";
+    }
+
+    function renderFarmDetail() {
+      const main = document.getElementById("main");
+      if (!state.detail) {
+        main.innerHTML = '<div class="empty-state">Loading farm details...</div>';
+        return;
+      }
+
+      const { health, checklist, garden, compost, plans, beads, justfile, docs } = state.detail;
+      const isLegacy = Boolean(health.install?.isLegacy);
+      const t = scoreTier(health.score);
+      const tab = state.route.tab || "overview";
+      const beadsInfo = beads || { installed: false, initialized: false, summary: { total: 0, open: 0, inProgress: 0, blocked: 0, ready: 0, closed: 0 }, ready: [], issues: [] };
+      const justInfo = justfile || { installed: false, exists: false, file: null, recipes: [] };
+
+      const tabDefs = [
+        { id: "overview", label: "Audit", count: "" },
+        { id: "beads", label: "Beads", count: beadsInfo.initialized ? beadsInfo.summary.ready + " ready" : "off" },
+        { id: "justfile", label: "Justfile", count: justInfo.exists ? String(justInfo.recipes.length) : "off" },
+        { id: "checklists", label: "Checklists", count: checklist.summary.percent + "%" },
+        { id: "ideas", label: "Ideas", count: String(garden.ideas.length) },
+        { id: "plans", label: "Plans", count: String(plans.length) },
+        { id: "docs", label: "All Docs", count: String(docs.length) },
+      ];
+
+      const headerHtml = `
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <button type="button" id="bc-farms">Farms</button>
+          ${ICONS.chevron}
+          <span style="color:var(--latte-200)">${esc(health.projectName)}</span>
+        </nav>
+
+        <div class="page-header animate-in">
+          <div style="flex:1;min-inline-size:0">
+            <h1 class="page-title">${esc(health.projectName)}</h1>
+            <p class="page-sub" style="font-family:var(--font-mono);font-size:0.78rem">
+              ${esc(health.path)} <span style="color:var(--latte-500);margin:0 0.35rem">/</span> ${esc(health.git.branch || "no-git")}
+            </p>
+            <div class="action-row">
+              ${isLegacy ? `<span class="badge badge-warning">Legacy ${esc(health.install.generation)}</span>` : '<span class="badge badge-success">Active v3</span>'}
+              <span class="badge badge-muted">${esc(health.stack)}</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-run-audit" ${isLegacy ? "disabled" : ""}>Run Audit</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-run-gates">Run Gates</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-run-security">Security Scan</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-run-quality">Code &amp; State Scan</button>
+            </div>
+          </div>
+
+          <div class="header-stats">
+            <div class="header-stat" style="text-align:center"><div class="header-stat-val">${docs.length}</div><div class="header-stat-lbl">docs</div></div>
+            <div class="stat-divider tall"></div>
+            <div class="header-stat" style="text-align:center"><div class="header-stat-val big ${t.color}">${health.score}</div><div class="header-stat-lbl">${esc(health.status)}</div></div>
+            ${scorePipHtml(health.score, { iconOnly: true })}
+          </div>
+        </div>
+
+        ${renderLegacyBanner(health)}
+
+        <div class="repo-tabs" role="tablist" aria-label="Farm sections">
+          ${tabDefs.map((td) => `
+            <button type="button" role="tab" id="tab-${td.id}" aria-selected="${tab === td.id}" aria-controls="panel-${td.id}" class="repo-tab ${tab === td.id ? "active" : ""}" data-tab="${td.id}">
+              ${td.label}${td.count ? ` <span class="repo-tab-count">${esc(td.count)}</span>` : ""}
+            </button>
+          `).join("")}
+        </div>
+      `;
+
+      const bodyHtml = renderFarmTabBody(tab, { health, checklist, garden, compost, plans, beadsInfo, justInfo, docs, isLegacy });
+      main.innerHTML = headerHtml + `<div role="tabpanel" id="panel-${tab}" aria-labelledby="tab-${tab}">${bodyHtml}</div>`;
+      bindFarmDetailEvents(main, isLegacy, docs);
+    }
+
+    function renderFarmTabBody(tab, { health, checklist, garden, compost, plans, beadsInfo, justInfo, docs, isLegacy }) {
+      if (tab === "overview") {
+        const farmhouseDoc = docs.find((d) => d.path === "_AUDIT/FARMHOUSE.md");
+        const pillarArt = { security: "/assets/audit-security.webp", performance: "/assets/audit-performance.webp", accessibility: "/assets/audit-accessibility.webp", "code-quality": "/assets/audit-code-quality.webp" };
+        return `
+          ${renderActivePanel()}
+          <h2 class="sr-only">Audit Overview &amp; Pillars</h2>
+          <div class="art-grid">
+            <button type="button" class="surface card-btn card-hover art-card" data-open-doc="_AUDIT/FARMHOUSE.md">
+              <img src="/assets/audit-farmhouse.webp" alt="" class="art-bg" />
+              <span class="art-card-inner">
+                <span><h3>Farmhouse</h3><p>Overall project health &amp; audit history</p></span>
+                ${scorePipHtml(health.score)}
+              </span>
+            </button>
+            <button type="button" class="surface card-btn card-hover art-card" data-switch-tab="checklists">
+              <img src="/assets/audit-tests.webp" alt="" class="art-bg" />
+              <span class="art-card-inner">
+                <span><h3>Standards &amp; Tests</h3><p>${health.metrics.testFiles} test files · ${health.metrics.checklistPercent}% checklist</p></span>
+                <span class="badge ${health.metrics.checklistPercent >= 80 ? "badge-success" : "badge-gold"}">${health.metrics.checklistCompleted}/${health.metrics.checklistActive}</span>
+              </span>
+            </button>
+            ${(health.pillars || []).map((p) => p.exists ? `
+              <button type="button" class="surface card-btn card-hover art-card" data-open-doc="${esc(p.path)}">
+                <img src="${pillarArt[p.key] || "/assets/main-bg.webp"}" alt="" class="art-bg" />
+                <span class="art-card-inner">
+                  <span><h3>${esc(p.title.replace(" Audit", ""))}</h3><p>${esc(p.status || p.description)}</p></span>
+                  ${p.score !== null ? scorePipHtml(p.score) : '<span class="score-pip score-pip-muted">&mdash;</span>'}
+                </span>
+              </button>
+            ` : `
+              <div class="surface art-card" style="opacity:0.62;cursor:default">
+                <img src="${pillarArt[p.key] || "/assets/main-bg.webp"}" alt="" class="art-bg" />
+                <div class="art-card-inner">
+                  <div><h3>${esc(p.title.replace(" Audit", ""))}</h3><p>Not audited yet — run via MCP</p></div>
+                  <span class="score-pip score-pip-muted">&mdash;</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <section class="surface" aria-label="Deterministic score breakdown" style="padding:1.35rem 1.5rem;margin-block-end:1.5rem">
+            <h2 style="font-size:0.95rem;margin-block-end:0.95rem">Deterministic Score Breakdown</h2>
+            <div class="breakdown-list">
+              ${health.breakdown.map((b) => `
+                <div class="breakdown-row">
+                  <span style="display:flex;align-items:center;gap:0.6rem">
+                    <span style="color:${b.passed ? "var(--sage-200)" : "var(--honey-300)"}" aria-hidden="true">${b.passed ? "✓" : "!"}</span>
+                    <span>${esc(b.label)}</span>
+                  </span>
+                  <span class="breakdown-pts">${b.points} / ${b.max}</span>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          ${farmhouseDoc ? `<article class="surface prose-card"><div class="prose">${renderMarkdown(farmhouseDoc.content)}</div></article>` : ""}
+        `;
+      }
+
+      if (tab === "beads") {
+        const s = beadsInfo.summary;
+        const focusId = state.beadFocusId;
+        const matchesFocus = (it) =>
+          !focusId ||
+          it.id === focusId ||
+          it.parent === focusId ||
+          String(it.id || "").startsWith(focusId + ".");
+        const visibleReady = beadsInfo.ready.filter(matchesFocus);
+        const visibleIssues = beadsInfo.issues.filter(matchesFocus);
+        const renderIssueRow = (it) => `
+          <div class="surface" style="padding:1rem 1.25rem;margin-block-end:0.6rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                <code style="font-family:var(--font-mono);font-size:0.78rem;color:var(--honey-200)">${esc(it.id)}</code>
+                <span class="badge ${Number(it.priority ?? 2) <= 1 ? "badge-warning" : "badge-muted"}">P${Number(it.priority ?? 2)}</span>
+                <span class="badge badge-muted">${esc(it.issue_type || "task")}</span>
+                <span class="badge ${it.status === "closed" ? "badge-success" : it.status === "in_progress" ? "badge-gold" : "badge-muted"}">${esc(it.status || "open")}</span>
+                <span style="font-family:var(--font-mono);font-size:0.9rem;color:var(--latte-50)">${esc(it.title)}</span>
+              </div>
+              ${!isLegacy && beadsInfo.installed && it.status !== "closed" ? `
+                <div style="display:flex;gap:0.4rem">
+                  ${it.status !== "in_progress" ? `<button type="button" class="btn btn-secondary btn-sm" data-bead-claim="${esc(it.id)}">Claim</button>` : ""}
+                  <button type="button" class="btn btn-primary btn-sm" data-bead-close="${esc(it.id)}">Close</button>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+        return !beadsInfo.initialized ? `
+          <div class="surface empty-state">
+            <h3>Beads Not Initialized</h3>
+            <p style="margin:0.4rem auto 1rem;max-inline-size:520px;font-size:0.86rem">Beads (<code>bd</code>) is for agents — track granular execution tasks and dependencies here while keeping human big plans concise in Checklists.</p>
+            ${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-primary btn-sm" id="btn-beads-init">Initialize Beads (.beads/)</button>' : '<a href="https://beads.gascity.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Install Beads</a>'}
+          </div>
+        ` : `
+          <p style="margin:0 0 1rem;font-size:0.82rem;color:var(--latte-400)"><strong style="color:var(--latte-200)">For agents:</strong> granular tasks, subtasks, and dependencies. Big plans stay concise for humans in <strong>Checklists</strong>.</p>
+          ${focusId ? `
+            <div class="legacy-banner" role="status" style="align-items:center;justify-content:space-between">
+              <div>Following checklist link for Beads work <code>${esc(focusId)}</code> (${visibleIssues.length} matching issues).</div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-bead-focus">Show all beads</button>
+            </div>
+          ` : ""}
+          <div class="surface" style="padding:1.2rem 1.4rem;margin-block-end:1.25rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+            <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+              <span class="badge badge-success">${s.ready} ready</span>
+              <span class="badge badge-gold">${s.inProgress} in progress</span>
+              <span class="badge badge-muted">${s.open} open</span>
+              <span class="badge badge-muted">${s.closed} closed</span>
+            </div>
+            ${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-beads-sync">Back up Beads (bd backup)</button>' : ""}
+          </div>
+          ${!isLegacy && beadsInfo.installed ? `
+            <div class="surface" style="padding:1.2rem 1.4rem;margin-block-end:1.5rem">
+              <form class="inline-form" id="beads-create-form" aria-label="Create new Bead">
+                <label for="bead-title-input" class="sr-only">Bead title</label>
+                <input id="bead-title-input" class="input-primary" name="title" placeholder="New granular agent task..." required />
+                <label for="bead-type-select" class="sr-only">Bead type</label>
+                <select id="bead-type-select" class="input-primary" name="type" style="max-inline-size:135px"><option value="task">task</option><option value="feature">feature</option><option value="bug">bug</option><option value="epic">epic</option></select>
+                <label for="bead-prio-select" class="sr-only">Priority</label>
+                <select id="bead-prio-select" class="input-primary" name="priority" style="max-inline-size:95px"><option value="0">P0</option><option value="1">P1</option><option value="2" selected>P2</option><option value="3">P3</option></select>
+                <button type="submit" class="btn btn-primary btn-sm">+ Add Bead</button>
+              </form>
+            </div>
+          ` : ""}
+          <div class="check-group-title">Ready Work (${visibleReady.length})</div>
+          ${visibleReady.length ? visibleReady.map(renderIssueRow).join("") : '<div class="surface empty-state"><p style="margin:0">No unblocked ready beads.</p></div>'}
+          <div class="check-group-title">All Issues (${visibleIssues.length})</div>
+          ${visibleIssues.length ? visibleIssues.map(renderIssueRow).join("") : '<div class="surface empty-state"><p style="margin:0">No matching beads.</p></div>'}
+        `;
+      }
+
+      if (tab === "justfile") {
+        const jr = state.activePanel.kind === "just" ? state.activePanel.data : null;
+        return !justInfo.exists ? `
+          <div class="surface empty-state">
+            <h3>No Justfile Yet</h3>
+            <p style="margin:0.4rem auto 1rem;max-inline-size:520px;font-size:0.86rem">Generate a maintained stack-aware <code>justfile</code> for fast recipes.</p>
+            ${!isLegacy ? '<button type="button" class="btn btn-primary btn-sm" id="btn-just-init">Generate Justfile</button>' : '<span class="badge badge-warning">Legacy read-only</span>'}
+          </div>
+        ` : `
+          <div class="surface" style="padding:1.2rem 1.4rem;margin-block-end:1.25rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:0.65rem"><code style="color:var(--honey-200)">${esc(justInfo.file)}</code><span class="badge badge-muted">${justInfo.recipes.length} recipes</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-doc="${esc(justInfo.file)}">View Source</button>
+          </div>
+          ${jr ? `<div class="surface animate-in" style="padding:1.2rem 1.4rem;margin-block-end:1.25rem"><div style="display:flex;justify-content:space-between;margin-block-end:0.6rem"><strong>${esc(jr.command)}</strong><span class="badge ${jr.passed ? "badge-success" : "badge-error"}">${jr.passed ? "Passed" : "Exit " + jr.exitCode} · ${jr.durationMs}ms</span></div><pre style="margin:0;padding:0.75rem;border-radius:0.4rem;background:#09090b;font-family:var(--font-mono);font-size:12px;overflow-x:auto;white-space:pre-wrap">${esc(jr.output || "(no output)")}</pre></div>` : ""}
+          ${justInfo.recipes.map((r) => `
+            <div class="surface" style="padding:0.95rem 1.25rem;margin-block-end:0.55rem;display:flex;justify-content:space-between;align-items:center;gap:0.75rem">
+              <div><code style="color:var(--honey-200);font-weight:600">just ${esc(r.name)}</code>${r.description ? `<p style="margin:0.3rem 0 0;font-size:0.83rem;color:var(--latte-400)">${esc(r.description)}</p>` : ""}</div>
+              <button type="button" class="btn btn-secondary btn-sm" data-run-just="${esc(r.name)}" ${!justInfo.installed || r.params.some((p) => !p.includes("=")) ? "disabled" : ""}>Run</button>
+            </div>
+          `).join("")}
+        `;
+      }
+
+      if (tab === "checklists") {
+        const std = checklist.summary.standards || { active: checklist.summary.activeTotal, completed: checklist.summary.completed, percent: checklist.summary.percent };
+        const plansInfo = checklist.summary.bigPlans || { total: 0, completed: 0 };
+        const complete = std.active > 0 && std.percent === 100;
+        const groups = {};
+        for (const it of checklist.items) (groups[it.group] ||= []).push(it);
+        const beadLabel = (beadsId) => {
+          const children = beadsInfo.issues.filter((b) => b.parent === beadsId || String(b.id || "").startsWith(beadsId + "."));
+          if (children.length > 0) {
+            const done = children.filter((b) => b.status === "closed").length;
+            return "beads: " + beadsId + " · " + done + "/" + children.length + " tasks";
+          }
+          const exact = beadsInfo.issues.find((b) => b.id === beadsId);
+          return exact ? "beads: " + beadsId + " · " + (exact.status || "open") : "beads: " + beadsId;
+        };
+        return `
+          <p style="margin:0 0 1rem;font-size:0.82rem;color:var(--latte-400)"><strong style="color:var(--latte-200)">For humans:</strong> concise big plans, future roadmap, and standards (&le;${checklist.summary.maxRecommended || 30} items). Detailed agent tasks live in <strong>Beads</strong>.</p>
+          ${checklist.summary.bloated ? `<div class="legacy-banner" role="status">${esc(checklist.summary.warning)}</div>` : ""}
+          <div class="progress-card ${complete ? "complete" : "surface"}">
+            <div style="display:flex;justify-content:space-between;margin-block-end:0.75rem"><span>Standards</span><strong style="font-family:var(--font-mono);color:${complete ? "var(--sage-200)" : "var(--honey-200)"}">${std.percent}%</strong></div>
+            <div class="progress-track" role="progressbar" aria-label="Standards progress" aria-valuenow="${std.percent}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${std.percent}%"></div></div>
+            <div style="margin-block-start:0.55rem;font-size:0.76rem;color:var(--latte-400)">${std.completed} of ${std.active} standards · ${plansInfo.completed}/${plansInfo.total} big plans done${checklist.summary.linkedToBeads ? ` · ${checklist.summary.linkedToBeads} linked to Beads` : ""}</div>
+          </div>
+          ${Object.entries(groups).map(([grp, items]) => `
+            <div class="check-group-title">${esc(grp)}</div>
+            ${items.map((it) => `
+              <div class="surface check-row ${it.state}">
+                <button type="button" class="check-left" role="checkbox" aria-checked="${it.state === "complete"}" ${isLegacy ? "disabled" : ""} data-row-toggle="${it.id}" data-row-next="${it.state === "complete" ? "pending" : "complete"}">
+                  <span class="check-box" aria-hidden="true">${it.state === "complete" ? ICONS.check : it.state === "skip" ? ICONS.x : ""}</span>
+                  <span class="check-title">${esc(it.displayTitle || it.title)}</span>
+                </button>
+                <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
+                  ${it.planPath ? `<button type="button" class="farm-info-btn" data-open-doc="${esc(it.planPath)}" title="Open linked plan">Plan</button>` : ""}
+                  ${it.beadsId ? `<button type="button" class="farm-info-btn gold" data-open-bead="${esc(it.beadsId)}" title="Follow to underlying Beads tasks">${esc(beadLabel(it.beadsId))}</button>` : ""}
+                  ${isLegacy ? "" : `<button type="button" class="btn btn-secondary btn-sm" data-skip-id="${it.id}" data-skip-next="${it.state === "skip" ? "pending" : "skip"}">${it.state === "skip" ? "Restore" : "Skip"}</button>`}
+                </div>
+              </div>
+            `).join("")}
+          `).join("") || '<div class="surface empty-state"><h3>No checklist items yet</h3></div>'}
+          ${isLegacy ? "" : `<div class="surface" style="padding:1.15rem 1.3rem;margin-block-start:1.5rem"><form class="inline-form" id="add-check-form" aria-label="Add big plan or standard"><label for="chk-grp" class="sr-only">Group</label><input id="chk-grp" class="input-primary" name="group" value="Big Plans &amp; Future Roadmap" style="max-inline-size:235px" /><label for="chk-title" class="sr-only">Big plan or standard</label><input id="chk-title" class="input-primary" name="title" placeholder="Add a big plan, future plan, or standard..." required /><label for="chk-beads" class="sr-only">Related Beads ID (optional)</label><input id="chk-beads" class="input-primary" name="beadsId" placeholder="Beads ID (optional)" style="max-inline-size:155px" /><button type="submit" class="btn btn-primary btn-sm">+ Add Item</button></form></div>`}
+        `;
+      }
+
+      if (tab === "ideas") {
+        return `
+          ${isLegacy ? "" : `<div class="surface" style="padding:1.25rem 1.4rem;margin-block-end:1.5rem"><form class="inline-form" id="plant-form" aria-label="Plant new idea"><label for="idea-title" class="sr-only">Idea title</label><input id="idea-title" class="input-primary" name="title" placeholder="Idea title..." required /><label for="idea-desc" class="sr-only">Description</label><input id="idea-desc" class="input-primary" name="description" placeholder="Short description..." /><button type="submit" class="btn btn-primary btn-sm">Plant Idea</button></form></div>`}
+          <div class="check-group-title">Active Garden (${garden.ideas.length})</div>
+          ${garden.ideas.length === 0 ? '<div class="surface empty-state"><p style="margin:0">No active ideas planted yet.</p></div>' : garden.ideas.map((idea) => `
+            <div class="surface" style="padding:1.1rem 1.25rem;margin-block-end:0.65rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                <strong style="font-family:var(--font-mono);color:var(--latte-50)">${esc(idea.title)}</strong>
+                <div style="display:flex;align-items:center;gap:0.45rem">
+                  <span class="badge ${idea.lifecycle === "fresh" ? "badge-success" : idea.lifecycle === "wilting" ? "badge-warning" : "badge-error"}">${idea.ageDays}d · ${idea.lifecycle}</span>
+                  ${isLegacy ? "" : `<button type="button" class="btn btn-secondary btn-sm" data-graduate="${esc(idea.title)}" data-desc="${esc(idea.description || "")}">Graduate</button><button type="button" class="btn btn-ghost btn-sm" data-compost="${esc(idea.title)}">Compost</button>`}
+                </div>
+              </div>
+              ${idea.description ? `<p style="margin:0.45rem 0 0;font-size:0.86rem;color:var(--latte-400)">${esc(idea.description)}</p>` : ""}
+            </div>
+          `).join("")}
+          <div class="check-group-title">Compost Archive (${compost.items.length})</div>
+          ${compost.items.length === 0 ? '<div class="surface empty-state"><p style="margin:0">No composted ideas yet.</p></div>' : compost.items.map((c) => `<div class="surface" style="padding:1rem 1.25rem;margin-block-end:0.55rem"><strong>${esc(c.title)}</strong> <span class="badge badge-muted">${esc(c.composted || "")}</span><p style="margin:0.35rem 0 0;font-size:0.82rem;color:var(--latte-400)">Reason: ${esc(c.reason)}</p></div>`).join("")}
+        `;
+      }
+
+      if (tab === "plans") {
+        const planDocs = docs.filter((d) => d.category === "Plans");
+        return plans.length === 0
+          ? '<div class="surface empty-state"><h3>No plans yet</h3><p style="margin:0.3rem 0 0;font-size:0.86rem">Call <code>farmwork_plan</code> or graduate an idea from the Ideas tab.</p></div>'
+          : plans.map((p) => {
+              const doc = planDocs.find((d) => d.path === p.path);
+              return `
+                <article class="surface" style="padding:1.35rem 1.5rem;margin-block-end:1rem">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-block-end:0.85rem;padding-block-end:0.8rem;border-block-end:1px solid rgba(255,255,255,0.06)">
+                    <div><h3 style="font-size:1.05rem">${esc(p.title)}</h3><div style="font-family:var(--font-mono);font-size:11px;color:var(--latte-400)">${esc(p.path)}${p.beadsEpic ? ` · Epic ${esc(p.beadsEpic)}` : ""}</div></div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                      <span class="badge ${p.completed ? "badge-success" : "badge-gold"}">${esc(p.status)}</span>
+                      <button type="button" class="btn btn-secondary btn-sm" data-open-doc="${esc(p.path)}">Reader</button>
+                      ${!isLegacy && beadsInfo.initialized && !p.beadsEpic && !p.completed ? `<button type="button" class="btn btn-secondary btn-sm" data-plan-beads="${esc(p.slug)}">Create Beads</button>` : ""}
+                      ${!isLegacy && !p.completed ? `<button type="button" class="btn btn-primary btn-sm" data-complete-plan="${esc(p.slug)}">Mark Complete</button>` : ""}
+                    </div>
+                  </div>
+                  <div class="prose">${renderMarkdown(doc?.content || "")}</div>
+                </article>
+              `;
+            }).join("");
+      }
+
+      return docs.length === 0
+        ? '<div class="surface empty-state"><h3>No documents found</h3></div>'
+        : docs.map((d) => `
+            <button type="button" class="surface card-btn card-hover doc-row" data-open-doc="${esc(d.path)}">
+              <span style="min-inline-size:0;flex:1;display:block"><h4>${esc(d.title)}</h4><code>${esc(d.path)}</code></span>
+              <span style="display:flex;align-items:center;gap:0.75rem;flex:none"><span class="badge badge-muted">${esc(d.category)}</span>${ICONS.chevron}</span>
+            </button>
+          `).join("");
+    }
+
+    function bindFarmDetailEvents(main, isLegacy, docs) {
+      const farmPath = state.route.path;
+      const post = (url, payload) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: farmPath, ...payload }) });
+
+      main.querySelector("#bc-farms")?.addEventListener("click", () => { transitionRoute({ type: "GO_FARMS" }); render(); });
+      main.querySelector("#btn-run-audit")?.addEventListener("click", () => runSafe(async () => {
+        state.detail = await post("/api/audit", {});
+        await refreshFarmsOnly();
+        announce("Audit completed");
+        render();
+      }));
+      main.querySelector("#btn-run-gates")?.addEventListener("click", (e) => runSafe(async () => {
+        const btn = e.currentTarget;
+        btn.disabled = true; btn.textContent = "Running Gates...";
+        try {
+          state.activePanel = { kind: "gates", data: await post("/api/gates", {}) };
+          state.detail = await api("/api/farm?path=" + encodeURIComponent(farmPath));
+          await refreshFarmsOnly();
+          transitionRoute({ type: "SWITCH_TAB", tab: "overview" });
+          announce("Quality gates finished");
+          render();
+        } finally { btn.disabled = false; }
+      }));
+      main.querySelector("#btn-run-security")?.addEventListener("click", (e) => runSafe(async () => {
+        const btn = e.currentTarget;
+        btn.disabled = true; btn.textContent = "Scanning...";
+        try {
+          state.activePanel = { kind: "security", data: await post("/api/security", {}) };
+          transitionRoute({ type: "SWITCH_TAB", tab: "overview" });
+          announce("Security scan finished");
+          render();
+        } finally { btn.disabled = false; }
+      }));
+      main.querySelector("#btn-run-quality")?.addEventListener("click", (e) => runSafe(async () => {
+        const btn = e.currentTarget;
+        btn.disabled = true; btn.textContent = "Scanning...";
+        try {
+          state.activePanel = { kind: "quality", data: await post("/api/code-quality", {}) };
+          transitionRoute({ type: "SWITCH_TAB", tab: "overview" });
+          announce("Code and state machine scan finished");
+          render();
+        } finally { btn.disabled = false; }
+      }));
+
+      const tabList = main.querySelector('[role="tablist"]');
+      const tabBtns = [...main.querySelectorAll("[data-tab]")];
+      tabList?.addEventListener("keydown", (e) => {
+        const idx = tabBtns.indexOf(document.activeElement);
+        if (idx === -1) return;
+        let nextIdx = -1;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabBtns.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabBtns.length) % tabBtns.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabBtns.length - 1;
+        if (nextIdx !== -1) {
+          e.preventDefault();
+          const nextTab = tabBtns[nextIdx].dataset.tab;
+          transitionRoute({ type: "SWITCH_TAB", tab: nextTab });
+          render();
+          document.getElementById("tab-" + nextTab)?.focus();
+        }
+      });
+
+      for (const tabBtn of tabBtns) tabBtn.addEventListener("click", () => { transitionRoute({ type: "SWITCH_TAB", tab: tabBtn.dataset.tab }); render(); });
+      for (const el of main.querySelectorAll("[data-switch-tab]")) el.addEventListener("click", () => { transitionRoute({ type: "SWITCH_TAB", tab: el.dataset.switchTab }); render(); });
+      for (const el of main.querySelectorAll("[data-open-doc]")) {
+        el.addEventListener("click", () => {
+          if (docs.some((d) => d.path === el.dataset.openDoc)) { transitionRoute({ type: "OPEN_DOC", docPath: el.dataset.openDoc }); render(); }
+        });
+      }
+      for (const el of main.querySelectorAll("[data-open-bead]")) {
+        el.addEventListener("click", () => {
+          state.beadFocusId = el.dataset.openBead;
+          transitionRoute({ type: "SWITCH_TAB", tab: "beads" });
+          announce("Showing Beads tasks for " + el.dataset.openBead);
+          render();
+        });
+      }
+      main.querySelector("#btn-clear-bead-focus")?.addEventListener("click", () => {
+        state.beadFocusId = null;
+        render();
+      });
+      for (const btn of main.querySelectorAll("[data-run-just]")) {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true; btn.textContent = "Running...";
+          try { state.activePanel = { kind: "just", data: await post("/api/just/run", { recipe: btn.dataset.runJust }) }; render(); }
+          finally { btn.disabled = false; }
+        });
+      }
+
+      if (isLegacy) return;
+      for (const row of main.querySelectorAll("[data-row-toggle]")) row.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/checklist/toggle", { id: Number(row.dataset.rowToggle), state: row.dataset.rowNext }); await refreshFarmsOnly(); render(); }));
+      for (const btn of main.querySelectorAll("[data-skip-id]")) btn.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/checklist/toggle", { id: Number(btn.dataset.skipId), state: btn.dataset.skipNext }); await refreshFarmsOnly(); render(); }));
+      main.querySelector("#add-check-form")?.addEventListener("submit", (e) => { e.preventDefault(); const fd = new FormData(e.target); runSafe(async () => { state.detail = await post("/api/checklist/add", { group: fd.get("group"), title: fd.get("title"), beadsId: String(fd.get("beadsId") || "").trim() || null }); await refreshFarmsOnly(); render(); }); });
+      main.querySelector("#plant-form")?.addEventListener("submit", (e) => { e.preventDefault(); const fd = new FormData(e.target); runSafe(async () => { state.detail = await post("/api/garden/plant", { title: fd.get("title"), description: fd.get("description") }); await refreshFarmsOnly(); render(); }); });
+      for (const btn of main.querySelectorAll("[data-graduate]")) btn.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/plan/create", { title: btn.dataset.graduate, summary: btn.dataset.desc, fromIdea: btn.dataset.graduate }); await refreshFarmsOnly(); transitionRoute({ type: "SWITCH_TAB", tab: "plans" }); render(); }));
+      for (const btn of main.querySelectorAll("[data-compost]")) btn.addEventListener("click", () => { state.pendingCompostTitle = btn.dataset.compost; document.getElementById("compost-target-label").textContent = "Retire: " + state.pendingCompostTitle; document.getElementById("compost-reason").value = "Out of scope"; document.getElementById("compost-dialog").showModal(); });
+      for (const btn of main.querySelectorAll("[data-complete-plan]")) btn.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/plan/complete", { plan: btn.dataset.completePlan }); await refreshFarmsOnly(); render(); }));
+      for (const btn of main.querySelectorAll("[data-plan-beads]")) btn.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/plan/to-beads", { plan: btn.dataset.planBeads }); await refreshFarmsOnly(); transitionRoute({ type: "SWITCH_TAB", tab: "beads" }); render(); }));
+      main.querySelector("#btn-beads-init")?.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/beads/init", {}); await refreshFarmsOnly(); render(); }));
+      main.querySelector("#btn-beads-sync")?.addEventListener("click", () => runSafe(async () => { const res = await post("/api/beads/sync", {}); if (res.detail) state.detail = res.detail; await refreshFarmsOnly(); render(); }));
+      main.querySelector("#beads-create-form")?.addEventListener("submit", (e) => { e.preventDefault(); const fd = new FormData(e.target); runSafe(async () => { state.detail = await post("/api/beads/create", { title: fd.get("title"), type: fd.get("type"), priority: Number(fd.get("priority")) }); await refreshFarmsOnly(); render(); }); });
+      for (const btn of main.querySelectorAll("[data-bead-claim]")) btn.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/beads/update", { id: btn.dataset.beadClaim, status: "in_progress" }); await refreshFarmsOnly(); render(); }));
+      for (const btn of main.querySelectorAll("[data-bead-close]")) btn.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/beads/close", { id: btn.dataset.beadClose }); await refreshFarmsOnly(); render(); }));
+      main.querySelector("#btn-just-init")?.addEventListener("click", () => runSafe(async () => { state.detail = await post("/api/just/init", {}); await refreshFarmsOnly(); render(); }));
+    }
+
+    function renderDocReader() {
+      const main = document.getElementById("main");
+      const { health, docs } = state.detail;
+      const idx = Math.max(0, docs.findIndex((d) => d.path === state.route.docPath));
+      const doc = docs[idx];
+      if (!doc) { transitionRoute({ type: "BACK_TO_FARM" }); render(); return; }
+      const prevDoc = idx > 0 ? docs[idx - 1] : null;
+      const nextDoc = idx < docs.length - 1 ? docs[idx + 1] : null;
+      document.getElementById("doc-watermark").innerHTML = `<div class="doc-watermark"><img src="${docArtForPath(doc.path)}" alt="" /></div>`;
+      main.innerHTML = `
+        <nav class="breadcrumb animate-in" aria-label="Breadcrumb">
+          <button type="button" id="doc-bc-farms">Farms</button>${ICONS.chevron}
+          <button type="button" id="doc-bc-farm">${esc(health.projectName)}</button>${ICONS.chevron}
+          <span style="color:var(--latte-200)">${esc(doc.name)}</span>
+        </nav>
+        <div class="page-header animate-in" style="margin-block-end:1.5rem">
+          <div><h1 class="page-title">${esc(doc.title)}</h1><div class="action-row"><code style="color:var(--honey-200)">${esc(doc.path)}</code><span class="badge badge-success">${esc(doc.category)}</span></div></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="doc-back">← Back to Farm</button>
+        </div>
+        <div class="prose-reader animate-in">
+          <article class="surface prose-card"><div class="prose" style="--prose-size:${state.prosePx}px">${renderMarkdown(doc.content)}</div></article>
+          <div style="display:flex;justify-content:space-between;margin-block-start:1.5rem;gap:0.75rem">
+            ${prevDoc ? `<button type="button" class="btn btn-secondary btn-sm" data-nav-doc="${esc(prevDoc.path)}">← ${esc(prevDoc.name)}</button>` : "<div></div>"}
+            ${nextDoc ? `<button type="button" class="btn btn-secondary btn-sm" data-nav-doc="${esc(nextDoc.path)}">${esc(nextDoc.name)} →</button>` : "<div></div>"}
+          </div>
+        </div>
+      `;
+      main.querySelector("#doc-bc-farms")?.addEventListener("click", () => { transitionRoute({ type: "GO_FARMS" }); render(); });
+      main.querySelector("#doc-bc-farm")?.addEventListener("click", () => { transitionRoute({ type: "BACK_TO_FARM" }); render(); });
+      main.querySelector("#doc-back")?.addEventListener("click", () => { transitionRoute({ type: "BACK_TO_FARM" }); render(); });
+      for (const b of main.querySelectorAll("[data-nav-doc]")) b.addEventListener("click", () => { transitionRoute({ type: "OPEN_DOC", docPath: b.dataset.navDoc }); render(); window.scrollTo({ top: 0 }); });
+    }
+
+    function render() {
+      renderSidebar();
+      const watermark = document.getElementById("doc-watermark");
+      const textCtrl = document.getElementById("text-size-controls");
+      const inDoc = state.route.kind === "doc";
+      if (!inDoc) watermark.innerHTML = "";
+      textCtrl.hidden = !inDoc;
+      if (inDoc) document.getElementById("text-reset").textContent = String(state.prosePx);
+      if (state.route.kind === "farms") renderFarmsIndex();
+      else if (state.route.kind === "checklists") renderChecklistsPortfolio();
+      else if (state.route.kind === "farm") renderFarmDetail();
+      else if (state.route.kind === "doc") renderDocReader();
+    }
+
+    async function refreshFarmsOnly() {
+      const data = await api("/api/farms");
+      state.root = data.root;
+      state.farms = data.farms;
+    }
+
+    async function openFarm(farmPath, tab = "overview") {
+      transitionRoute({ type: "OPEN_FARM", path: farmPath, tab });
+      render();
+      state.detail = await api("/api/farm?path=" + encodeURIComponent(farmPath));
+      render();
+    }
+
+    async function boot() {
+      await refreshFarmsOnly();
+      if (state.farms.length === 1) await openFarm(state.farms[0].path, "overview");
+      else { transitionRoute({ type: "GO_FARMS" }); render(); }
+    }
+
+    document.getElementById("logo-home").addEventListener("click", () => { closeMobileMenu(); transitionRoute({ type: "GO_FARMS" }); render(); });
+    document.getElementById("nav-farms").addEventListener("click", () => { closeMobileMenu(); transitionRoute({ type: "GO_FARMS" }); render(); });
+    document.getElementById("nav-checklists").addEventListener("click", () => { closeMobileMenu(); transitionRoute({ type: "GO_CHECKLISTS" }); render(); });
+    document.getElementById("refresh-btn").addEventListener("click", async () => {
+      await refreshFarmsOnly();
+      if ((state.route.kind === "farm" || state.route.kind === "doc") && state.route.path) {
+        state.detail = await api("/api/farm?path=" + encodeURIComponent(state.route.path));
+      }
+      render();
+    });
+    document.getElementById("mobile-menu-btn").addEventListener("click", () => {
+      const open = document.getElementById("sidebar").classList.toggle("open");
+      document.getElementById("mobile-overlay").classList.toggle("open", open);
+      document.getElementById("mobile-menu-btn").setAttribute("aria-expanded", String(open));
+    });
+    document.getElementById("mobile-overlay").addEventListener("click", closeMobileMenu);
+    document.getElementById("text-inc").addEventListener("click", () => { state.prosePx = Math.min(22, state.prosePx + 1); render(); });
+    document.getElementById("text-dec").addEventListener("click", () => { state.prosePx = Math.max(12, state.prosePx - 1); render(); });
+    document.getElementById("text-reset").addEventListener("click", () => { state.prosePx = 15; render(); });
+    document.getElementById("compost-cancel").addEventListener("click", () => document.getElementById("compost-dialog").close());
+    document.getElementById("compost-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.pendingCompostTitle || !state.route.path) return;
+      const reason = document.getElementById("compost-reason").value.trim() || "Retired";
+      document.getElementById("compost-dialog").close();
+      state.detail = await api("/api/garden/compost", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: state.route.path, title: state.pendingCompostTitle, reason }) });
+      state.pendingCompostTitle = null;
+      await refreshFarmsOnly();
+      render();
+    });
+
+    function connectLiveUpdates() {
+      if (typeof EventSource === "undefined") return;
+      const es = new EventSource("/api/events");
+      es.addEventListener("change", async () => {
+        if (document.activeElement && document.activeElement.matches("input, textarea, select")) return;
+        await refreshFarmsOnly();
+        if ((state.route.kind === "farm" || state.route.kind === "doc") && state.route.path) {
+          state.detail = await api("/api/farm?path=" + encodeURIComponent(state.route.path));
+        }
+        render();
+      });
+    }
+    boot().then(connectLiveUpdates);
+</script>
+</body>
+</html>
