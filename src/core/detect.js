@@ -31,7 +31,7 @@ function detectNodeStack(dir, pkg) {
 }
 
 /**
- * Auto-detect stack and lint/test/build commands across Ruby/Rails, Node/Vite/React, Python, Rust, and Go.
+ * Auto-detect stack and lint/test/build commands across Ruby/Rails, Node/Vite/React, Python, Rust, Go, and Blood.
  * Honors overrides in a v3 .farmwork.json when present (unless ignoreManifest is true).
  */
 export function detectProject(cwd, { ignoreManifest = false } = {}) {
@@ -62,6 +62,12 @@ export function detectProject(cwd, { ignoreManifest = false } = {}) {
     } else if (fs.existsSync(path.join(dir, ".rubocop.yml"))) {
       lintCommand = "bundle exec rubocop";
     }
+  } else if (fs.existsSync(path.join(dir, "package.blood"))) {
+    stack = "blood";
+    packageManager = "blood";
+    testCommand = "blood test";
+    buildCommand = "blood build";
+    lintCommand = "blood lint";
   } else if (fs.existsSync(pkgPath)) {
     stack = "node";
     try {

@@ -12,7 +12,7 @@ Built for **real projects beyond prototypes** where you want Claude Code, Gemini
 npm install -g farmwork
 ```
 
-Initialize any repo (Node/TS, Ruby/Rails, Python, Rust, or Go):
+Initialize any repo (Node/TS, Ruby/Rails, Python, Rust, Go, or Blood):
 
 ```bash
 cd your-project

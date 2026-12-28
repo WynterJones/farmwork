@@ -8,6 +8,7 @@ import { execSync } from "child_process";
 import {
   initProject,
   computeHealth,
+  countTestFiles,
   runGates,
   resolveGateTimeoutMs,
   runSecurityScan,
@@ -22,6 +23,18 @@ import { createViewerServer } from "../src/viewer.js";
 function makeTempDir(prefix = "fw-scan-") {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
+
+test("Blood test files count toward health but only source modules trigger monolith warnings", (t) => {
+  const dir = makeTempDir("fw-blood-scan-");
+  t.after(() => fs.removeSync(dir));
+  for (const name of ["parser.blood", "parser_tests.blood", "lexer_test.blood", "tests.blood", ".blood/store/cached_tests.blood"]) {
+    fs.outputFileSync(path.join(dir, "src", name), "// line\n".repeat(701));
+  }
+  assert.equal(countTestFiles(dir), 3);
+  const scan = runCodeQualityScan(dir, { skipDeadCode: true });
+  assert.equal(scan.sourceFilesScanned, 1);
+  assert.deepEqual(scan.oversizedFiles.map((f) => f.file), ["src/parser.blood"]);
+});
 
 test("deterministic security scan detects leaked secrets and lazy pillar audits persist cleanly", async () => {
   const dir = makeTempDir("fw-sec-");

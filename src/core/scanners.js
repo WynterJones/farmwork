@@ -26,7 +26,7 @@ const SECRET_PATTERNS = [
 ];
 
 const SKIP_CONTENT_EXT = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|pdf|zip|gz|tar|mp3|mp4|mov|sqlite|db|lock)$/i;
-const SOURCE_CODE_EXT = /\.(?:[cm]?[jt]sx?|rb|py|go|rs)$/i;
+const SOURCE_CODE_EXT = /\.(?:[cm]?[jt]sx?|rb|py|go|rs|blood)$/i;
 
 export function runSecurityScan(cwd, { skipDeps = false, timeoutMs = 30000 } = {}) {
   const dir = resolveProjectPath(cwd);

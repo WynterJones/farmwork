@@ -20,6 +20,21 @@ function makeTempDir(prefix = "fw-detect-") {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
+test("Blood init writes the stack and gate commands and counts test files", (t) => {
+  const dir = makeTempDir("fw-blood-");
+  t.after(() => fs.removeSync(dir));
+  fs.writeFileSync(path.join(dir, "package.blood"), 'Package { name: "demo" }');
+  fs.writeFileSync(path.join(dir, "main.blood"), "namespace demo\n");
+  fs.writeFileSync(path.join(dir, "main_tests.blood"), 'test "works" { assert true }');
+
+  const result = initProject(dir, { includeBeads: false });
+  const manifest = fs.readJsonSync(path.join(dir, ".farmwork.json"));
+  assert.equal(manifest.stack, "blood");
+  assert.equal(manifest.packageManager, "blood");
+  assert.deepEqual(manifest.commands, { lint: "blood lint", test: "blood test", build: "blood build" });
+  assert.equal(result.health.metrics.testFiles, 1);
+});
+
 test("polyglot detection recognizes Rails+package.json, Vite+React, MCP, Python, Rust, and Go", () => {
   const railsDir = makeTempDir("fw-rails-");
   fs.writeFileSync(path.join(railsDir, "Gemfile"), 'source "https://rubygems.org"\ngem "rails"\n');

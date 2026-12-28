@@ -21,6 +21,20 @@ func runGitTest(t *testing.T, dir string, args ...string) {
 	}
 }
 
+func TestBloodSourceAndTestFiles(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"parser.blood", "parser_tests.blood", "lexer_test.blood", "tests.blood", ".blood/store/cached_tests.blood"} {
+		writeFile(t, filepath.Join(dir, "src", name), strings.Repeat("// line\n", 701))
+	}
+	if got := core.CountTestFiles(dir); got != 3 {
+		t.Errorf("expected 3 Blood test files, got %d", got)
+	}
+	scan := core.RunCodeQualityScan(dir, 0, true, 0)
+	if scan.SourceFilesScanned != 1 || len(scan.OversizedFiles) != 1 || scan.OversizedFiles[0].File != "src/parser.blood" {
+		t.Errorf("expected only parser.blood to be scanned and flagged, got %+v", scan)
+	}
+}
+
 func TestSecurityScanAndPillarAudits(t *testing.T) {
 	dir := t.TempDir()
 	writeJSON(t, filepath.Join(dir, "package.json"), map[string]any{"name": "sec-demo"})

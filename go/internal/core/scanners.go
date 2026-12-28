@@ -126,7 +126,7 @@ var (
 	}
 
 	skipContentExtRe = regexp.MustCompile(`(?i)\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|pdf|zip|gz|tar|mp3|mp4|mov|sqlite|db|lock)$`)
-	sourceCodeExtRe  = regexp.MustCompile(`(?i)\.(?:[cm]?[jt]sx?|rb|py|go|rs)$`)
+	sourceCodeExtRe  = regexp.MustCompile(`(?i)\.(?:[cm]?[jt]sx?|rb|py|go|rs|blood)$`)
 	networkErrRe     = regexp.MustCompile(`(?i)ENOTFOUND|EAI_AGAIN|ETIMEDOUT|network`)
 
 	blockCommentRe = regexp.MustCompile(`(?s)/\*.*?\*/`)

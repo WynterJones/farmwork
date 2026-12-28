@@ -27,6 +27,29 @@ func writeJSON(t *testing.T, p string, v any) {
 	}
 }
 
+func TestBloodInit(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "package.blood"), `Package { name: "demo" }`)
+	writeFile(t, filepath.Join(dir, "main.blood"), "namespace demo\n")
+	writeFile(t, filepath.Join(dir, "main_tests.blood"), `test "works" { assert true }`)
+
+	result, err := core.InitProject(dir, core.InitOptions{IncludeBeads: core.BoolPtr(false)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := core.ReadManifest(dir)
+	if manifest.Stack != "blood" || core.DerefStr(manifest.PackageManager) != "blood" {
+		t.Errorf("unexpected Blood manifest: %+v", manifest)
+	}
+	cmds := manifest.Commands
+	if core.DerefStr(cmds.Lint) != "blood lint" || core.DerefStr(cmds.Test) != "blood test" || core.DerefStr(cmds.Build) != "blood build" {
+		t.Errorf("unexpected Blood commands: %v", core.ReadManifestRaw(dir)["commands"])
+	}
+	if got := result.Health.Metrics.TestFiles; got != 1 {
+		t.Errorf("expected 1 Blood test file, got %d", got)
+	}
+}
+
 func TestPolyglotDetection(t *testing.T) {
 	// Rails + package.json
 	railsDir := t.TempDir()

@@ -127,6 +127,12 @@ func DetectProject(cwd string, ignoreManifest bool) DetectedProject {
 		} else if PathExists(filepath.Join(dir, ".rubocop.yml")) {
 			lintCommand = StrPtr("bundle exec rubocop")
 		}
+	} else if PathExists(filepath.Join(dir, "package.blood")) {
+		stack = "blood"
+		packageManager = StrPtr("blood")
+		testCommand = StrPtr("blood test")
+		buildCommand = StrPtr("blood build")
+		lintCommand = StrPtr("blood lint")
 	} else if PathExists(pkgPath) {
 		stack = "node"
 		if raw, err := os.ReadFile(pkgPath); err == nil {
