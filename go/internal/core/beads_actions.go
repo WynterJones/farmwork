@@ -39,7 +39,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 	}
 
 	if action == "ready" {
-		// Fast path: 1 single bbeads call (`ready --lanes --json`) instead of 3 sequential bd calls!
+		// Fast path: 1 single bleeds call (`ready --lanes --json`) instead of 3 sequential bd calls!
 		if bin, dbPath, ok := useBbeadsForRepo(dir); ok {
 			limit := opts.Limit
 			if limit <= 0 {
@@ -54,7 +54,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 						ready = []BeadsIssue{}
 					}
 					return BeadsReadyResult{
-						Backend:     "bbeads",
+						Backend:     "bleeds",
 						Installed:   true,
 						Initialized: true,
 						Summary: BeadsSummary{
@@ -84,7 +84,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 	}
 
 	if action == "list" {
-		if !PathExists(filepath.Join(dir, ".beads")) {
+		if !PathExists(filepath.Join(dir, ".bleeds")) {
 			return GetBeadsState(dir, false), nil
 		}
 		limit := opts.Limit
@@ -103,13 +103,13 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 			}
 			okRun, out, errOut := runToolCmd(dir, bin, args, 5000)
 			if !okRun {
-				return nil, fmt.Errorf("bbeads list failed: %s", strings.TrimSpace(errOut+"\n"+out))
+				return nil, fmt.Errorf("bleeds list failed: %s", strings.TrimSpace(errOut+"\n"+out))
 			}
 			issues := []BeadsIssue{}
 			if raw := extractJSONSlice(out); raw != nil {
 				_ = json.Unmarshal(raw, &issues)
 			}
-			return map[string]any{"backend": "bbeads", "issues": issues}, nil
+			return map[string]any{"backend": "bleeds", "issues": issues}, nil
 		}
 		if !IsBdAvailable() {
 			return GetBeadsState(dir, true), nil
@@ -141,8 +141,8 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 	if !IsBeadsAvailable() {
 		return nil, fmt.Errorf("Beads CLI (`bd` / `bbeads`) is not installed. Install from https://beads.gascity.com/")
 	}
-	if !PathExists(filepath.Join(dir, ".beads")) {
-		return nil, fmt.Errorf("Beads is not initialized in this repo. Run `bd init` or `farmwork_beads` with action='init'.")
+	if !PathExists(filepath.Join(dir, ".bleeds")) {
+		return nil, fmt.Errorf("Bleeds is not initialized in this repo. Run `bleeds init` or `farmwork_beads` with action='init'.")
 	}
 
 	bbBin, bbDB, useBB := useBbeadsForRepo(dir)
@@ -182,7 +182,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 			}
 			okRun, out, errOut = runToolCmd(dir, bbBin, args, 8000)
 			if !okRun {
-				return nil, fmt.Errorf("bbeads create failed: %s", strings.TrimSpace(errOut+"\n"+out))
+				return nil, fmt.Errorf("bleeds create failed: %s", strings.TrimSpace(errOut+"\n"+out))
 			}
 		} else {
 			args := []string{"create", cleanTitle, "-t", itype, "-p", strconv.Itoa(prio), "--json"}
@@ -223,7 +223,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 				}
 				okRun, out, errOut = runToolCmd(dir, bbBin, claimArgs, 8000)
 				if !okRun {
-					return nil, fmt.Errorf("bbeads claim failed: %s", strings.TrimSpace(errOut+"\n"+out))
+					return nil, fmt.Errorf("bleeds claim failed: %s", strings.TrimSpace(errOut+"\n"+out))
 				}
 				needsExtraUpdate := opts.Priority != nil || (opts.Status != "" && opts.Status != "in_progress")
 				if needsExtraUpdate {
@@ -236,7 +236,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 					}
 					okRun, out, errOut = runToolCmd(dir, bbBin, updArgs, 8000)
 					if !okRun {
-						return nil, fmt.Errorf("bbeads update after claim failed: %s", strings.TrimSpace(errOut+"\n"+out))
+						return nil, fmt.Errorf("bleeds update after claim failed: %s", strings.TrimSpace(errOut+"\n"+out))
 					}
 				}
 			} else {
@@ -252,7 +252,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 				}
 				okRun, out, errOut = runToolCmd(dir, bbBin, args, 8000)
 				if !okRun {
-					return nil, fmt.Errorf("bbeads update failed: %s", strings.TrimSpace(errOut+"\n"+out))
+					return nil, fmt.Errorf("bleeds update failed: %s", strings.TrimSpace(errOut+"\n"+out))
 				}
 			}
 		} else {
@@ -294,7 +294,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 			}
 			okRun, out, errOut = runToolCmd(dir, bbBin, args, 8000)
 			if !okRun {
-				return nil, fmt.Errorf("bbeads close failed: %s", strings.TrimSpace(errOut+"\n"+out))
+				return nil, fmt.Errorf("bleeds close failed: %s", strings.TrimSpace(errOut+"\n"+out))
 			}
 		} else {
 			args := []string{"close", cleanID, "--json"}
@@ -329,7 +329,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 		if useBB {
 			okRun, out, errOut = runToolCmd(dir, bbBin, []string{"--db", bbDB, "dep", "add", cleanID, cleanBlocker}, 8000)
 			if !okRun {
-				return nil, fmt.Errorf("bbeads dep add failed: %s", strings.TrimSpace(errOut+"\n"+out))
+				return nil, fmt.Errorf("bleeds dep add failed: %s", strings.TrimSpace(errOut+"\n"+out))
 			}
 		} else {
 			okRun, out, errOut = runToolCmd(dir, "bd", []string{"dep", "add", cleanID, cleanBlocker}, 8000)
@@ -346,7 +346,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 		if useBB {
 			okRun, out, errOut = runToolCmd(dir, bbBin, []string{"--db", bbDB, "backup"}, 15000)
 			if !okRun {
-				return nil, fmt.Errorf("bbeads backup failed: %s", strings.TrimSpace(errOut+"\n"+out))
+				return nil, fmt.Errorf("bleeds backup failed: %s", strings.TrimSpace(errOut+"\n"+out))
 			}
 		} else {
 			okRun, out, errOut = runToolCmd(dir, "bd", []string{"backup"}, 15000)

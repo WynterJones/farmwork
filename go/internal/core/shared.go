@@ -20,6 +20,7 @@ const Version = "3.5.0-go"
 var IgnoredDirs = map[string]bool{
 	"node_modules": true,
 	".git":         true,
+	".bleeds":      true,
 	".beads":       true,
 	".blood":       true,
 	"vendor":       true,
@@ -135,7 +136,7 @@ const FarmworkStandardsMD = `# Farmwork v3 Agent Standards
 
 ## Core Principles
 1. **Checklists = Humans & Big Picture (` + "`_AUDIT/CHECKLIST.md`" + `)** — Keep checklists concise (<=30 items) so a person can scan project health, **big plans**, and **future plans** at a glance. When the user says "big plan" or mentions a future plan, add one concise item under ` + "`## Big Plans & Future Roadmap`" + ` and link its Beads epic (` + "`beads: <id>`" + `) when work begins. NEVER dump granular tasks or let checklists grow into 100–200+ items.
-2. **Beads = Agents & Granular Execution (` + "`.beads/`" + `)** — Agents break big plans into granular tasks, subtasks, and dependencies inside Beads (` + "`bd`" + ` or ` + "`farmwork_beads`" + `: ` + "`ready`" + ` → ` + "`claim`" + ` → ` + "`close`" + ` → ` + "`sync`" + `). Graduate plan steps via ` + "`farmwork_plan`" + ` (` + "`action: \"to-beads\"`" + `), which creates the Beads epic + child tasks and links the epic back to the checklist (closing that epic checks the item off).
+2. **Beads = Agents & Granular Execution (` + "`.bleeds/`" + `)** — Agents break big plans into granular tasks, subtasks, and dependencies inside Bleeds (` + "`bleeds`" + ` / ` + "`bd`" + ` or ` + "`farmwork_beads`" + `: ` + "`ready`" + ` → ` + "`claim`" + ` → ` + "`close`" + ` → ` + "`backup`" + `). Graduate plan steps via ` + "`farmwork_plan`" + ` (` + "`action: \"to-beads\"`" + `), which creates the epic + child tasks and links the epic back to the checklist (closing that epic checks the item off).
 3. **Plan Before Non-Trivial Code** — Save high-level specs to ` + "`_PLANS/<FEATURE_NAME>.md`" + ` via ` + "`farmwork_plan`" + ` (` + "`action: \"create\"`" + `) and confirm before large edits.
 4. **Use & Maintain the ` + "`justfile`" + `** — Prefer ` + "`just`" + ` recipes (` + "`just --list`" + `, ` + "`just check`" + `, ` + "`just test`" + `, ` + "`just dev`" + `). Update ` + "`justfile`" + ` in the same change whenever scripts evolve.
 5. **Make Invalid States Unrepresentable** — Audit explicit and implicit state machines (boolean flag clusters like ` + "`isLoading`" + `/` + "`isError`" + `, loose status strings mutated across files). Refactor using **native language constructs first** (TS discriminated unions, Rails enums + guarded methods, Rust/Python/Go enums) — don't add a state-machine library unless genuinely needed.
@@ -409,10 +410,18 @@ func IsJustAvailable() bool {
 }
 
 func ResolveBbeadsBinary() (string, bool) {
+	if envBin := strings.TrimSpace(os.Getenv("BLEEDS_BIN")); envBin != "" {
+		if IsFile(envBin) {
+			return envBin, true
+		}
+	}
 	if envBin := strings.TrimSpace(os.Getenv("BBEADS_BIN")); envBin != "" {
 		if IsFile(envBin) {
 			return envBin, true
 		}
+	}
+	if p, err := exec.LookPath("bleeds"); err == nil {
+		return p, true
 	}
 	if p, err := exec.LookPath("bbeads"); err == nil {
 		return p, true

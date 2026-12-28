@@ -14,7 +14,7 @@ import (
 )
 
 /* ============================================================================
-   Beads Issue & Dependency Graph Integration (bbeads-first + bd fallback)
+   Bleeds / Beads Issue & Dependency Graph Integration (bleeds-first + bd fallback)
    ============================================================================ */
 
 type BeadsSummary struct {
@@ -169,15 +169,15 @@ func runToolCmd(dir, bin string, args []string, timeoutMs int) (bool, string, st
 }
 
 func useBbeadsForRepo(dir string) (string, string, bool) {
-	dbPath := filepath.Join(dir, ".beads", "bbeads.db")
-	if !IsFile(dbPath) {
-		return "", "", false
-	}
 	bin, ok := ResolveBbeadsBinary()
 	if !ok {
 		return "", "", false
 	}
-	return bin, dbPath, true
+	dbPath := filepath.Join(dir, ".bleeds", "bleeds.db")
+	if IsFile(dbPath) {
+		return bin, dbPath, true
+	}
+	return "", "", false
 }
 
 func mapBbeadsLanes(p *bbeadsReadyPayload) *LaneAnalysis {
@@ -250,6 +250,7 @@ func mapBbeadsLanes(p *bbeadsReadyPayload) *LaneAnalysis {
 
 func readBeadsJSONLFallback(beadsDir string) *BeadsState {
 	candidates := []string{
+		filepath.Join(beadsDir, "bleeds-backup", "issues.jsonl"),
 		filepath.Join(beadsDir, "issues.jsonl"),
 		filepath.Join(beadsDir, "backup", "issues.jsonl"),
 	}
@@ -316,7 +317,7 @@ func readBeadsJSONLFallback(beadsDir string) *BeadsState {
 
 func GetBeadsState(cwd string, includeIssues bool) BeadsState {
 	dir := ResolveProjectPath(cwd)
-	beadsDir := filepath.Join(dir, ".beads")
+	beadsDir := filepath.Join(dir, ".bleeds")
 	installed := IsBeadsAvailable()
 	initialized := PathExists(beadsDir)
 
@@ -330,7 +331,7 @@ func GetBeadsState(cwd string, includeIssues bool) BeadsState {
 		return empty
 	}
 
-	// 1. Prefer bbeads whenever .beads/bbeads.db exists
+	// 1. Prefer bleeds whenever .bleeds/bleeds.db exists
 	if bin, dbPath, ok := useBbeadsForRepo(dir); ok {
 		if !includeIssues {
 			okRun, out, _ := runToolCmd(dir, bin, []string{"--db", dbPath, "status", "--json"}, 3000)
@@ -338,7 +339,7 @@ func GetBeadsState(cwd string, includeIssues bool) BeadsState {
 				var st rawStatusPayload
 				if raw := extractJSONSlice(out); raw != nil && json.Unmarshal(raw, &st) == nil {
 					return BeadsState{
-						Backend:     "bbeads",
+						Backend:     "bleeds",
 						Installed:   true,
 						Initialized: true,
 						Summary: BeadsSummary{
@@ -370,7 +371,7 @@ func GetBeadsState(cwd string, includeIssues bool) BeadsState {
 						}
 					}
 					return BeadsState{
-						Backend:     "bbeads",
+						Backend:     "bleeds",
 						Installed:   true,
 						Initialized: true,
 						Summary: BeadsSummary{
@@ -457,8 +458,8 @@ func InitBeads(cwd, prefix string) (InitBeadsResult, error) {
 	if _, err := AssertWritableV3(dir); err != nil {
 		return InitBeadsResult{}, err
 	}
-	if PathExists(filepath.Join(dir, ".beads")) {
-		return InitBeadsResult{Initialized: true, Created: false, Reason: "Beads already initialized in .beads/"}, nil
+	if PathExists(filepath.Join(dir, ".bleeds")) {
+		return InitBeadsResult{Initialized: true, Created: false, Reason: "Bleeds already initialized in .bleeds/"}, nil
 	}
 	if !IsBeadsAvailable() {
 		return InitBeadsResult{
@@ -477,14 +478,14 @@ func InitBeads(cwd, prefix string) (InitBeadsResult, error) {
 		safePref = "fw"
 	}
 
-	// Prefer bbeads if available and bd is absent or BBEADS_BACKEND=bbeads
-	if bin, ok := ResolveBbeadsBinary(); ok && (!IsBdAvailable() || strings.EqualFold(os.Getenv("FARMWORK_BEADS_BACKEND"), "bbeads")) {
-		dbPath := filepath.Join(dir, ".beads", "bbeads.db")
+	// Prefer bleeds if available and bd is absent or FARMWORK_BEADS_BACKEND=bleeds/bbeads
+	if bin, ok := ResolveBbeadsBinary(); ok && (!IsBdAvailable() || strings.EqualFold(os.Getenv("FARMWORK_BEADS_BACKEND"), "bleeds") || strings.EqualFold(os.Getenv("FARMWORK_BEADS_BACKEND"), "bbeads")) {
+		dbPath := filepath.Join(dir, ".bleeds", "bleeds.db")
 		okRun, out, errOut := runToolCmd(dir, bin, []string{"--db", dbPath, "init", "--prefix", safePref, "--json"}, 5000)
 		if !okRun {
-			return InitBeadsResult{}, fmt.Errorf("bbeads init failed: %s", strings.TrimSpace(errOut+"\n"+out))
+			return InitBeadsResult{}, fmt.Errorf("bleeds init failed: %s", strings.TrimSpace(errOut+"\n"+out))
 		}
-		return InitBeadsResult{Initialized: true, Created: true, Backend: "bbeads", Prefix: safePref}, nil
+		return InitBeadsResult{Initialized: true, Created: true, Backend: "bleeds", Prefix: safePref}, nil
 	}
 
 	okRun, out, errOut := runToolCmd(dir, "bd", []string{"init", "--prefix", safePref, "--quiet"}, 15000)

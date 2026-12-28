@@ -235,7 +235,7 @@ func ParseChecklist(cwd string) ChecklistData {
 	var warning *string
 	if bloated {
 		w := fmt.Sprintf(
-			"Checklist has %d active items (recommended <= %d). Keep checklists concise for humans (big plans & standards); move granular tasks to Beads (.beads/).",
+			"Checklist has %d active items (recommended <= %d). Keep checklists concise for humans (big plans & standards); move granular tasks to Beads (.bleeds/).",
 			activeTotal, maxRec,
 		)
 		warning = &w

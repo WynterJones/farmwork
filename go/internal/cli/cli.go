@@ -17,12 +17,12 @@ Usage:
   farmwork <command> [options]
 
 Commands:
-  init        Initialize Farmwork v3 (.farmwork.json, AGENTS.md, .mcp.json, justfile, .beads/, _AUDIT/, _PLANS/)
+  init        Initialize Farmwork v3 (.farmwork.json, AGENTS.md, .mcp.json, justfile, .bleeds/, _AUDIT/, _PLANS/)
   status      Show deterministic project health, test count, checklists, and git state [--json] [--full]
   audit       Run a deterministic audit, tend the Idea Garden, and update _AUDIT/FARMHOUSE.md [--json]
   gates       Run detected lint, test, build, and security quality gates [--only ...] [--timeout SEC] [--json]
   security    Run deterministic secrets scan and stack dependency vulnerability audit [--skip-deps] [--json]
-  beads       Show Beads issue summary and ready unblocked work (or initialize .beads/) [--init] [--json]
+  beads       Show Beads issue summary and ready unblocked work (or initialize .bleeds/) [--init] [--json]
   checklist   Manage _AUDIT/CHECKLIST.md (list|add|complete|pending|skip|link) [--json]
   garden      Manage _AUDIT/GARDEN.md & COMPOST.md (list|plant|compost|tend) [--json]
   plan        Manage _PLANS/*.md (list|create|complete|to-beads) [--json]
@@ -447,7 +447,7 @@ func runBeadsCmd(args []string, t *term, out io.Writer) int {
 		t.header("BEADS · INIT")
 		msg := res.Reason
 		if res.Created {
-			msg = fmt.Sprintf("Initialized .beads/ (prefix: %s)", res.Prefix)
+			msg = fmt.Sprintf("Initialized .bleeds/ (prefix: %s)", res.Prefix)
 		}
 		t.status(msg, res.Initialized, "")
 		if !res.Initialized {

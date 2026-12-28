@@ -41,7 +41,7 @@ var (
 	aheadRe           = regexp.MustCompile(`\bahead (\d+)`)
 	behindRe          = regexp.MustCompile(`\bbehind (\d+)`)
 	hexShaRe          = regexp.MustCompile(`(?i)^[0-9a-f]{4,40}$`)
-	farmworkMetaRe    = regexp.MustCompile(`^(?:\.farmwork\.json|_AUDIT/|_PLANS/|\.beads/)`)
+	farmworkMetaRe    = regexp.MustCompile(`^(?:\.farmwork\.json|_AUDIT/|_PLANS/|\.(?:bleeds|beads)/)`)
 )
 
 type packageJSON struct {

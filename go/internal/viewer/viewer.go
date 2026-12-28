@@ -188,7 +188,7 @@ func (s *Server) snapshotFingerprint() string {
 	scanned := core.ScanFarms(s.rootDir)
 	var b strings.Builder
 	for _, f := range scanned.Farms {
-		for _, sub := range []string{"", "_AUDIT", "_PLANS", ".beads"} {
+		for _, sub := range []string{"", "_AUDIT", "_PLANS", ".bleeds"} {
 			p := f.Path
 			if sub != "" {
 				p = filepath.Join(f.Path, sub)

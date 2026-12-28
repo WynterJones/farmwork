@@ -296,7 +296,7 @@ func BuildStarterJustfile(cwd string, proj *DetectedProject) string {
 		"issues:",
 		"    bd list --status open",
 		"",
-		"# Snapshot Beads to .beads/backup/ (bd 0.60 saves every write to Dolt)",
+		"# Snapshot Beads to .bleeds/backup/ (bd 0.60 saves every write to Dolt)",
 		"sync:",
 		"    bd backup",
 		"",

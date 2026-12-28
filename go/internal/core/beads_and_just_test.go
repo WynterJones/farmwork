@@ -10,10 +10,10 @@ import (
 )
 
 func TestJustfileAndBbeadsFirstBackend(t *testing.T) {
-	bbeadsBin := "/Users/wynterjones/Work/bbeads/bbeads"
-	if core.IsFile(bbeadsBin) {
-		t.Setenv("BBEADS_BIN", bbeadsBin)
-		t.Setenv("FARMWORK_BEADS_BACKEND", "bbeads")
+	bleedsBin := "/Users/wynterjones/Work/bleeds/bleeds"
+	if core.IsFile(bleedsBin) {
+		t.Setenv("BLEEDS_BIN", bleedsBin)
+		t.Setenv("FARMWORK_BEADS_BACKEND", "bleeds")
 	}
 
 	dir := t.TempDir()
@@ -60,14 +60,14 @@ func TestJustfileAndBbeadsFirstBackend(t *testing.T) {
 		}
 	}
 
-	if core.IsFile(bbeadsBin) {
-		if !core.PathExists(filepath.Join(dir, ".beads", "bbeads.db")) {
-			t.Fatalf("expected .beads/bbeads.db initialized")
+	if core.IsFile(bleedsBin) {
+		if !core.PathExists(filepath.Join(dir, ".bleeds", "bleeds.db")) {
+			t.Fatalf("expected .bleeds/bleeds.db initialized")
 		}
 		prio := 1
 		createdAny, err := core.RunBeadsAction(dir, core.BeadsActionOptions{
 			Action:   "create",
-			Title:    "Ship bbeads-first backend",
+			Title:    "Ship bleeds-first backend",
 			Type:     "feature",
 			Priority: &prio,
 		})
@@ -81,8 +81,8 @@ func TestJustfileAndBbeadsFirstBackend(t *testing.T) {
 		}
 
 		st := core.GetBeadsState(dir, true)
-		if st.Backend != "bbeads" || !st.Initialized || st.Summary.Ready != 1 {
-			t.Fatalf("unexpected bbeads state: %+v", st)
+		if st.Backend != "bleeds" || !st.Initialized || st.Summary.Ready != 1 {
+			t.Fatalf("unexpected bleeds state: %+v", st)
 		}
 
 		if _, err := core.RunBeadsAction(dir, core.BeadsActionOptions{Action: "claim", ID: iss.ID}); err != nil {
@@ -92,22 +92,22 @@ func TestJustfileAndBbeadsFirstBackend(t *testing.T) {
 			t.Fatal(err)
 		}
 		after := core.GetBeadsState(dir, false)
-		if after.Backend != "bbeads" || after.Summary.Closed != 1 || after.Summary.Ready != 0 {
+		if after.Backend != "bleeds" || after.Summary.Closed != 1 || after.Summary.Ready != 0 {
 			t.Fatalf("unexpected state after close: %+v", after)
 		}
 
-		// Backup/sync works via bbeads
+		// Backup/sync works via bleeds
 		if _, err := core.RunBeadsAction(dir, core.BeadsActionOptions{Action: "sync"}); err != nil {
 			t.Fatal(err)
 		}
-		if !core.PathExists(filepath.Join(dir, ".beads", "backup", "issues.jsonl")) {
+		if !core.PathExists(filepath.Join(dir, ".bleeds", "bleeds-backup", "issues.jsonl")) {
 			t.Fatalf("expected backup issues.jsonl after sync")
 		}
 	}
 
-	// JSONL fallback works even without bbeads.db or bd
+	// JSONL fallback works even without bleeds.db or bd
 	fbDir := t.TempDir()
-	writeFile(t, filepath.Join(fbDir, ".beads", "issues.jsonl"),
+	writeFile(t, filepath.Join(fbDir, ".bleeds", "issues.jsonl"),
 		`{"id":"fb-1","title":"Fallback issue","status":"open","priority":2,"issue_type":"task"}`+"\n")
 	fbState := core.GetBeadsState(fbDir, true)
 	if !fbState.Initialized || fbState.Summary.Total != 1 || fbState.Summary.Ready != 1 {
@@ -163,12 +163,12 @@ func TestJustPrivateSmugglingAndTimeoutGroupKill(t *testing.T) {
 }
 
 func TestBbeadsAtomicClaimWithPriorityDoesNotBypassClaim(t *testing.T) {
-	bbeadsBin := "/Users/wynterjones/Work/bbeads/bbeads"
-	if !core.IsFile(bbeadsBin) {
-		t.Skip("bbeads binary not built yet")
+	bleedsBin := "/Users/wynterjones/Work/bleeds/bleeds"
+	if !core.IsFile(bleedsBin) {
+		t.Skip("bleeds binary not built yet")
 	}
-	t.Setenv("BBEADS_BIN", bbeadsBin)
-	t.Setenv("FARMWORK_BEADS_BACKEND", "bbeads")
+	t.Setenv("BLEEDS_BIN", bleedsBin)
+	t.Setenv("FARMWORK_BEADS_BACKEND", "bleeds")
 
 	dir := t.TempDir()
 	runGitTest(t, dir, "init", "-q")

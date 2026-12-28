@@ -190,7 +190,7 @@ func toolDefinitions() []map[string]any {
 		},
 		{
 			"name":        "farmwork_beads",
-			"description": "Agent-facing granular task & dependency execution tracker via Beads (bbeads-first when .beads/bbeads.db exists, bd fallback). Actions: 'status', 'ready', 'list', 'create', 'claim', 'update', 'close', 'dep', 'sync', or 'init'.",
+			"description": "Agent-facing granular task & dependency execution tracker via Bleeds (bleeds-first when .bleeds/bleeds.db exists, bd fallback). Actions: 'status', 'ready', 'list', 'create', 'claim', 'update', 'close', 'dep', 'sync', or 'init'.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{

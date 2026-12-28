@@ -83,12 +83,12 @@ func TestExtractParseAndAnalyzeLanes(t *testing.T) {
 }
 
 func TestCreatePlanWithLanesAndGraduateToBbeads(t *testing.T) {
-	bbeadsBin := "/Users/wynterjones/Work/bbeads/bbeads"
-	if !core.IsFile(bbeadsBin) {
-		t.Skip("bbeads binary not built yet")
+	bleedsBin := "/Users/wynterjones/Work/bleeds/bleeds"
+	if !core.IsFile(bleedsBin) {
+		t.Skip("bleeds binary not built yet")
 	}
-	t.Setenv("BBEADS_BIN", bbeadsBin)
-	t.Setenv("FARMWORK_BEADS_BACKEND", "bbeads")
+	t.Setenv("BLEEDS_BIN", bleedsBin)
+	t.Setenv("FARMWORK_BEADS_BACKEND", "bleeds")
 
 	dir := t.TempDir()
 	runGitTest(t, dir, "init", "-q")
@@ -132,8 +132,8 @@ func TestCreatePlanWithLanesAndGraduateToBbeads(t *testing.T) {
 		t.Fatal(err)
 	}
 	readyRes := readyAny.(core.BeadsReadyResult)
-	if readyRes.Backend != "bbeads" {
-		t.Fatalf("expected bbeads backend, got %q", readyRes.Backend)
+	if readyRes.Backend != "bleeds" {
+		t.Fatalf("expected bleeds backend, got %q", readyRes.Backend)
 	}
 	nonEpics := 0
 	for _, iss := range readyRes.Ready {

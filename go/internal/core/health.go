@@ -174,7 +174,7 @@ func CompactHealth(h HealthReport) CompactStatus {
 		missing = append(missing, "justfile")
 	}
 	if !h.Files.Beads {
-		missing = append(missing, ".beads/")
+		missing = append(missing, ".bleeds/")
 	}
 	if !h.Files.Farmhouse {
 		missing = append(missing, "_AUDIT/FARMHOUSE.md")
