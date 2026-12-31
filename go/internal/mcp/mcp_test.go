@@ -81,7 +81,7 @@ func TestMcpServerJSONRPCAndTokenBudget(t *testing.T) {
 	}
 	sort.Strings(names)
 	wantTools := []string{
-		"farmwork_audit", "farmwork_beads", "farmwork_checklist", "farmwork_garden",
+		"farmwork_audit", "farmwork_bleeds", "farmwork_checklist", "farmwork_garden",
 		"farmwork_gates", "farmwork_just", "farmwork_plan", "farmwork_status",
 	}
 	if strings.Join(names, ",") != strings.Join(wantTools, ",") {
@@ -226,7 +226,7 @@ func TestMcpServerJSONRPCAndTokenBudget(t *testing.T) {
 	// Verify strict action/pillar enums on just, checklist, beads, audit
 	assertToolErr(24, "farmwork_just", map[string]any{"action": "bogus", "recipe": "recipe_01"})
 	assertToolErr(25, "farmwork_checklist", map[string]any{"action": "bogus", "target": 1})
-	assertToolErr(26, "farmwork_beads", map[string]any{"action": "bogus"})
+	assertToolErr(26, "farmwork_bleeds", map[string]any{"action": "bogus"})
 	assertToolErr(27, "farmwork_audit", map[string]any{"pillar": "bogus"})
 
 	_ = inW.Close()

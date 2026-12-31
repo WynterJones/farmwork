@@ -11,7 +11,7 @@ import (
 	"farmwork/internal/core"
 )
 
-const helpText = `Farmwork v3 — Agent-first standards, Beads, Justfile, MCP server, and local Farm Viewer
+const helpText = `Farmwork v3 — Agent-first standards, Bleeds, Justfile, MCP server, and local Farm Viewer
 
 Usage:
   farmwork <command> [options]
@@ -22,7 +22,7 @@ Commands:
   audit       Run a deterministic audit, tend the Idea Garden, and update _AUDIT/FARMHOUSE.md [--json]
   gates       Run detected lint, test, build, and security quality gates [--only ...] [--timeout SEC] [--json]
   security    Run deterministic secrets scan and stack dependency vulnerability audit [--skip-deps] [--json]
-  beads       Show Beads issue summary and ready unblocked work (or initialize .bleeds/) [--init] [--json]
+  beads       Show Bleeds issue summary and ready unblocked work (or initialize .bleeds/) [--init] [--json]
   checklist   Manage _AUDIT/CHECKLIST.md (list|add|complete|pending|skip|link) [--json]
   garden      Manage _AUDIT/GARDEN.md & COMPOST.md (list|plant|compost|tend) [--json]
   plan        Manage _PLANS/*.md (list|create|complete|to-beads) [--json]
@@ -173,7 +173,7 @@ func runInit(args []string, t *term) int {
 		t.dim("  • " + f + " (kept existing)")
 	}
 	if res.BeadsNote != nil {
-		t.dim("  • Beads: " + *res.BeadsNote)
+		t.dim("  • Bleeds: " + *res.BeadsNote)
 	}
 	if res.Health != nil {
 		t.section("Initial Health", "🚜")
@@ -229,9 +229,9 @@ func runStatus(args []string, t *term, out io.Writer) int {
 	t.kv("Plans", fmt.Sprintf("%d/%d complete", health.Metrics.CompletedPlans, health.Metrics.TotalPlans))
 	t.kv("Idea Garden", fmt.Sprintf("%d active (%d wilting), %d composted", health.Metrics.ActiveIdeas, health.Metrics.WiltingIdeas, health.Metrics.CompostedIdeas))
 	if health.Beads.Initialized {
-		t.kv("Beads", fmt.Sprintf("%d ready · %d open · %d closed", health.Beads.Summary.Ready, health.Beads.Summary.Open+health.Beads.Summary.InProgress, health.Beads.Summary.Closed))
+		t.kv("Bleeds", fmt.Sprintf("%d ready · %d open · %d closed", health.Beads.Summary.Ready, health.Beads.Summary.Open+health.Beads.Summary.InProgress, health.Beads.Summary.Closed))
 	} else {
-		t.kv("Beads", "not initialized")
+		t.kv("Bleeds", "not initialized")
 	}
 	if health.Justfile.Exists {
 		t.kv("Justfile", fmt.Sprintf("%s (%d recipes)", core.DerefStr(health.Justfile.File), len(health.Justfile.Recipes)))
@@ -475,7 +475,7 @@ func runBeadsCmd(args []string, t *term, out io.Writer) int {
 	t.header("BEADS · PROJECT ISSUES")
 	if rr, ok := res.(core.BeadsReadyResult); ok {
 		if !rr.Initialized {
-			t.warn("Beads is not initialized in this repository.")
+			t.warn("Bleeds is not initialized in this repository.")
 			return 0
 		}
 		t.kv("Ready", strconv.Itoa(rr.Summary.Ready))

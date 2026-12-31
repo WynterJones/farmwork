@@ -140,11 +140,11 @@ func RunAudit(cwd string) (AuditResult, error) {
 | Stack | `+"`%s`"+` |
 | Test Files | %d |
 | Checklist Standards | %d%% (%d/%d) |
-| Big Plans | %d / %d done (granular tasks in Beads) |
+| Big Plans | %d / %d done (granular tasks in Bleeds) |
 | Plans | %d / %d complete |
 | Active Ideas | %d (%d wilting) |
 | Composted Ideas | %d |
-| Beads Issues | %s |
+| Bleeds Issues | %s |
 | Justfile | %s |
 | State & Hygiene Signals | %s |
 | Context Hygiene | %s |

@@ -492,7 +492,7 @@ func (s *Server) callTool(name string, args map[string]any) (toolCallResult, boo
 			return errorResult(fmt.Errorf(`Unknown plan action "%s". Use: list, create, to-beads, complete.`, action)), true
 		}
 
-	case "farmwork_beads":
+	case "farmwork_bleeds", "farmwork_beads": // old name kept for chats and docs written before the rename
 		action := argStr(args, "action")
 		if action == "" {
 			action = "ready"

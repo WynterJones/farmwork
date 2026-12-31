@@ -14,7 +14,7 @@ import (
 )
 
 /* ============================================================================
-   Bleeds / Beads Issue & Dependency Graph Integration (bleeds-first + bd fallback)
+   Bleeds Issue & Dependency Graph Integration (bleeds-first + bd fallback)
    ============================================================================ */
 
 type BeadsSummary struct {
@@ -315,11 +315,22 @@ func readBeadsJSONLFallback(beadsDir string) *BeadsState {
 	}
 }
 
+// hasBleedsStore reports whether a repo has task data. The folder alone is not enough:
+// a fresh clone has only .bleeds/.gitignore.
+func hasBleedsStore(dir string) bool {
+	for _, f := range []string{"bleeds.db", "issues.jsonl", filepath.Join("backup", "issues.jsonl")} {
+		if PathExists(filepath.Join(dir, ".bleeds", f)) {
+			return true
+		}
+	}
+	return false
+}
+
 func GetBeadsState(cwd string, includeIssues bool) BeadsState {
 	dir := ResolveProjectPath(cwd)
 	beadsDir := filepath.Join(dir, ".bleeds")
 	installed := IsBeadsAvailable()
-	initialized := PathExists(beadsDir)
+	initialized := hasBleedsStore(dir)
 
 	empty := BeadsState{
 		Installed:   installed,
@@ -458,14 +469,15 @@ func InitBeads(cwd, prefix string) (InitBeadsResult, error) {
 	if _, err := AssertWritableV3(dir); err != nil {
 		return InitBeadsResult{}, err
 	}
-	if PathExists(filepath.Join(dir, ".bleeds")) {
+	// A fresh clone has .bleeds/.gitignore but no database yet, so check for the database itself.
+	if PathExists(filepath.Join(dir, ".bleeds", "bleeds.db")) {
 		return InitBeadsResult{Initialized: true, Created: false, Reason: "Bleeds already initialized in .bleeds/"}, nil
 	}
 	if !IsBeadsAvailable() {
 		return InitBeadsResult{
 			Initialized: false,
 			Created:     false,
-			Reason:      "Beads CLI (`bd` / `bbeads`) is not installed. Install from https://beads.gascity.com/",
+			Reason:      "Bleeds is not installed. Install it with `npm install -g bleeds`",
 		}, nil
 	}
 	project := DetectProject(dir, false)
@@ -478,8 +490,8 @@ func InitBeads(cwd, prefix string) (InitBeadsResult, error) {
 		safePref = "fw"
 	}
 
-	// Prefer bleeds if available and bd is absent or FARMWORK_BEADS_BACKEND=bleeds/bbeads
-	if bin, ok := ResolveBbeadsBinary(); ok && (!IsBdAvailable() || strings.EqualFold(os.Getenv("FARMWORK_BEADS_BACKEND"), "bleeds") || strings.EqualFold(os.Getenv("FARMWORK_BEADS_BACKEND"), "bbeads")) {
+	// Bleeds whenever it is installed; FARMWORK_BEADS_BACKEND=bd forces the old CLI.
+	if bin, ok := ResolveBbeadsBinary(); ok && !strings.EqualFold(os.Getenv("FARMWORK_BEADS_BACKEND"), "bd") {
 		dbPath := filepath.Join(dir, ".bleeds", "bleeds.db")
 		okRun, out, errOut := runToolCmd(dir, bin, []string{"--db", dbPath, "init", "--prefix", safePref, "--json"}, 5000)
 		if !okRun {

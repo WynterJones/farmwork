@@ -548,10 +548,10 @@ func GraduatePlanToBeads(cwd, slugOrTitle string) (GraduatePlanResult, error) {
 		if planStatusRe.MatchString(content) {
 			loc := planStatusRe.FindStringIndex(content)
 			if loc != nil {
-				content = content[:loc[1]] + "\n**Beads Epic:** " + *epicID + content[loc[1]:]
+				content = content[:loc[1]] + "\n**Bleeds Epic:** " + *epicID + content[loc[1]:]
 			}
 		} else {
-			content = h1TitleRe.ReplaceAllString(content, "$0\n\n**Beads Epic:** "+*epicID)
+			content = h1TitleRe.ReplaceAllString(content, "$0\n\n**Bleeds Epic:** "+*epicID)
 		}
 		_ = os.WriteFile(fullPath, []byte(content), 0o644)
 

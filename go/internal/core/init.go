@@ -80,12 +80,12 @@ func buildStarterChecklist(name, stack string) string {
 
 	return fmt.Sprintf(`# Project Checklist
 
-> Human-readable big-picture standards, **big plans**, and **future roadmap** for **%s** (`+"`%s`"+`). Keep concise (<=30 items) — granular execution tasks belong in Beads (`+"`.bleeds/`"+`). Use `+"`[x]`"+` done, `+"`[ ]`"+` pending, or `+"`[-]`"+` skipped (excluded from completion %%).
+> Human-readable big-picture standards, **big plans**, and **future roadmap** for **%s** (`+"`%s`"+`). Keep concise (<=30 items) — granular execution tasks belong in Bleeds (`+"`.bleeds/`"+`). Use `+"`[x]`"+` done, `+"`[ ]`"+` pending, or `+"`[-]`"+` skipped (excluded from completion %%).
 
 ## Foundation
 - [x] Farmwork v3 initialized (`+"`.farmwork.json`"+` & `+"`AGENTS.md`"+`)
 - [ ] `+"`justfile`"+` maintained with accurate dev, lint, test, and build recipes
-- [ ] Active agent tasks & dependencies tracked in Beads (`+"`bd ready`"+` / `+"`bd close`"+`)
+- [ ] Active agent tasks & dependencies tracked in Bleeds (`+"`bd ready`"+` / `+"`bd close`"+`)
 - [ ] README documents local setup and architecture
 - [ ] Environment variables documented in `+"`.env.example`"+`
 
@@ -101,7 +101,7 @@ func buildStarterChecklist(name, stack string) string {
 - [ ] Deployment / release workflow verified
 
 ## Big Plans & Future Roadmap
-<!-- Concise big plans & future roadmap items for humans. Link Beads epics with `+"`(beads: <id>)`"+`; keep granular task breakdowns in Beads. -->
+<!-- Concise big plans & future roadmap items for humans. Link Bleeds epics with `+"`(beads: <id>)`"+`; keep granular task breakdowns in Bleeds. -->
 `, name, stack, stackSection)
 }
 
@@ -196,11 +196,11 @@ func InitProject(cwd string, opts InitOptions) (InitResult, error) {
 	flagExamples := fmt.Sprintf("^%sLoading^/^%sError^/^%sSaving^", "is", "is", "is")
 	agentsTpl := `# %s — Agent Instructions
 
-Uses **Farmwork v3** (^.mcp.json^ → ^farmwork mcp^), **Beads** (^.bleeds/^), and a maintained **^justfile^**.
+Uses **Farmwork v3** (^.mcp.json^ → ^farmwork mcp^), **Bleeds** (^.bleeds/^), and a maintained **^justfile^**.
 
 ## Workflow Rules
-1. **Checklists = Humans & Big Picture (^_AUDIT/CHECKLIST.md^):** Keep concise (<=30 items) so humans can scan standards, **big plans**, and **future plans** at a glance. When the user says "big plan" or mentions a future plan, add one concise item under ^## Big Plans & Future Roadmap^ and link its Beads epic (^beads: <id>^). NEVER put granular tasks in the checklist.
-2. **Beads = Agents & Execution (^.bleeds/^):** Break active work into granular tasks and dependencies in Beads (^bd ready^ → claim → close, or ^farmwork_beads^). Graduate plan steps via ^farmwork_plan^ (^to-beads^), which links the Beads epic back to the checklist; closing that epic checks the item off.
+1. **Checklists = Humans & Big Picture (^_AUDIT/CHECKLIST.md^):** Keep concise (<=30 items) so humans can scan standards, **big plans**, and **future plans** at a glance. When the user says "big plan" or mentions a future plan, add one concise item under ^## Big Plans & Future Roadmap^ and link its Bleeds epic (^beads: <id>^). NEVER put granular tasks in the checklist.
+2. **Bleeds = Agents & Execution (^.bleeds/^):** Break active work into granular tasks and dependencies in Bleeds (^bd ready^ → claim → close, or ^farmwork_bleeds^). Graduate plan steps via ^farmwork_plan^ (^to-beads^), which links the Bleeds epic back to the checklist; closing that epic checks the item off.
 3. **Plan first:** Save non-trivial specs to ^_PLANS/^ via ^farmwork_plan^ (^create^) and confirm before large edits.
 4. **Maintain ^justfile^:** Run ^just --list^ / ^just check^; update ^justfile^ whenever scripts change.
 5. **Explicit state machines:** Avoid boolean flag explosions (%s) and loose status strings. Model lifecycles with native language types/enums and guarded transitions — no state-machine library required.
@@ -214,7 +214,7 @@ Uses **Farmwork v3** (^.mcp.json^ → ^farmwork mcp^), **Beads** (^.bleeds/^), a
 - **Build:** %s
 
 ## MCP Tools (^farmwork^)
-^farmwork_status^ · ^farmwork_audit^ (incl. lazy ^security^/^performance^/^accessibility^/^code-quality^ pillars) · ^farmwork_gates^ · ^farmwork_beads^ (agent tasks) · ^farmwork_checklist^ (human big plans & standards) · ^farmwork_just^ · ^farmwork_garden^ · ^farmwork_plan^
+^farmwork_status^ · ^farmwork_audit^ (incl. lazy ^security^/^performance^/^accessibility^/^code-quality^ pillars) · ^farmwork_gates^ · ^farmwork_bleeds^ (agent tasks) · ^farmwork_checklist^ (human big plans & standards) · ^farmwork_just^ · ^farmwork_garden^ · ^farmwork_plan^
 `
 	agentsMd := strings.ReplaceAll(fmt.Sprintf(agentsTpl, name, flagExamples, detected.Stack, fmtCmd(detected.Commands.Lint), fmtCmd(detected.Commands.Test), fmtCmd(detected.Commands.Build)), "^", "`")
 	if err := writeManaged("AGENTS.md", agentsMd, true); err != nil {
@@ -319,16 +319,16 @@ _No ideas planted yet. Use `+"`farmwork_garden`"+` (`+"`action: \"plant\"`"+`) t
 	// 8. Bleeds (.bleeds/)
 	var beadsNote *string
 	if includeBeads {
-		if PathExists(filepath.Join(dir, ".bleeds")) {
+		if PathExists(filepath.Join(dir, ".bleeds", "bleeds.db")) {
 			skipped = append(skipped, ".bleeds/")
 		} else if !IsBeadsAvailable() {
 			beadsNote = StrPtr("Bleeds CLI (`bleeds` / `bd`) not installed")
 		} else if !PathExists(filepath.Join(dir, ".git")) {
-			beadsNote = StrPtr("Not a git repo yet — run `git init && bd init` to enable Beads task tracking")
+			beadsNote = StrPtr("Not a git repo yet — run `git init && bleeds init` to enable Bleeds task tracking")
 		} else {
 			bdRes, err := InitBeads(dir, "")
 			if err != nil {
-				beadsNote = StrPtr("Beads init skipped (" + err.Error() + ")")
+				beadsNote = StrPtr("Bleeds init skipped (" + err.Error() + ")")
 			} else if bdRes.Created {
 				created = append(created, ".bleeds/")
 			}

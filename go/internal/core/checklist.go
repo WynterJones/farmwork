@@ -235,7 +235,7 @@ func ParseChecklist(cwd string) ChecklistData {
 	var warning *string
 	if bloated {
 		w := fmt.Sprintf(
-			"Checklist has %d active items (recommended <= %d). Keep checklists concise for humans (big plans & standards); move granular tasks to Beads (.bleeds/).",
+			"Checklist has %d active items (recommended <= %d). Keep checklists concise for humans (big plans & standards); move granular tasks to Bleeds (.bleeds/).",
 			activeTotal, maxRec,
 		)
 		warning = &w
@@ -446,7 +446,7 @@ func AddChecklistItem(cwd, group, title string, beadsID, planPath *string) (Chec
 
 	if existing.Summary.ActiveTotal >= existing.Summary.MaxRecommended {
 		return ChecklistData{}, fmt.Errorf(
-			"Checklist is at its %d-item cap. Track granular tasks in Beads (`farmwork_beads` action='create'), or complete/skip/remove finished items first (cap: `limits.maxChecklistItems` in .farmwork.json).",
+			"Checklist is at its %d-item cap. Track granular tasks in Bleeds (`farmwork_bleeds` action='create'), or complete/skip/remove finished items first (cap: `limits.maxChecklistItems` in .farmwork.json).",
 			existing.Summary.MaxRecommended,
 		)
 	}

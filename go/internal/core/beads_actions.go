@@ -3,7 +3,6 @@ package core
 import (
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -84,7 +83,7 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 	}
 
 	if action == "list" {
-		if !PathExists(filepath.Join(dir, ".bleeds")) {
+		if !hasBleedsStore(dir) {
 			return GetBeadsState(dir, false), nil
 		}
 		limit := opts.Limit
@@ -139,10 +138,10 @@ func RunBeadsAction(cwd string, opts BeadsActionOptions) (any, error) {
 		return InitBeads(dir, opts.Prefix)
 	}
 	if !IsBeadsAvailable() {
-		return nil, fmt.Errorf("Beads CLI (`bd` / `bbeads`) is not installed. Install from https://beads.gascity.com/")
+		return nil, fmt.Errorf("Bleeds is not installed. Install it with `npm install -g bleeds`")
 	}
-	if !PathExists(filepath.Join(dir, ".bleeds")) {
-		return nil, fmt.Errorf("Bleeds is not initialized in this repo. Run `bleeds init` or `farmwork_beads` with action='init'.")
+	if !hasBleedsStore(dir) {
+		return nil, fmt.Errorf("Bleeds is not initialized in this repo. Run `bleeds init` or `farmwork_bleeds` with action='init'.")
 	}
 
 	bbBin, bbDB, useBB := useBbeadsForRepo(dir)

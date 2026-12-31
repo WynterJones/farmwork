@@ -208,3 +208,21 @@ func TestBbeadsAtomicClaimWithPriorityDoesNotBypassClaim(t *testing.T) {
 		t.Fatalf("expected priority updated to 0 for owner: %+v", st2.Issues)
 	}
 }
+
+func TestFreshCloneWithOnlyBleedsGitignoreCanBeInitialized(t *testing.T) {
+	if _, ok := core.ResolveBbeadsBinary(); !ok {
+		t.Skip("bleeds is not installed")
+	}
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, ".bleeds", ".gitignore"), "*.db\n")
+	if core.GetBeadsState(dir, false).Initialized {
+		t.Fatalf("a clone with only .bleeds/.gitignore must not count as initialized")
+	}
+	res, err := core.InitBeads(dir, "clone")
+	if err != nil || !res.Created || res.Backend != "bleeds" {
+		t.Fatalf("InitBeads on a fresh clone = %+v err=%v", res, err)
+	}
+	if !core.GetBeadsState(dir, false).Initialized {
+		t.Fatalf("expected the clone to be initialized")
+	}
+}

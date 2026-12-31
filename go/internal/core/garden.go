@@ -94,7 +94,7 @@ var (
 	h1TitleRe        = regexp.MustCompile(`(?m)^#\s+(.+)$`)
 	planStatusRe     = regexp.MustCompile(`(?i)\*\*Status:\*\*\s*(.+)`)
 	planCreatedRe    = regexp.MustCompile(`(?i)\*\*Created:\*\*\s*(\d{4}-\d{2}-\d{2})`)
-	planEpicRe       = regexp.MustCompile(`(?i)\*\*Beads Epic:\*\*\s*([^\s]+)`)
+	planEpicRe       = regexp.MustCompile(`(?i)\*\*(?:Bleeds|Beads) Epic:\*\*\s*([^\s]+)`)
 	planCompleteRe   = regexp.MustCompile(`(?i)^complete(d)?$`)
 	planCompletedLbl = regexp.MustCompile(`(?i)\*\*Completed:\*\*`)
 	stepPrefixStrip  = regexp.MustCompile(`^(?:\d+\.\s+|-\s+(?:\[[ xX-]\]\s+)?)`)

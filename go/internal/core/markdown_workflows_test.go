@@ -162,7 +162,7 @@ func TestChecklistBigPlansAndCapAndBeadsLink(t *testing.T) {
 		t.Fatalf("expected cap error, got %v", err)
 	}
 	capped, err := core.CreatePlan(dir, core.CreatePlanOptions{Title: "Billing Revamp"})
-	if err != nil || capped.ChecklistLinked || capped.ChecklistWarning == nil || !strings.Contains(*capped.ChecklistWarning, "Beads") {
+	if err != nil || capped.ChecklistLinked || capped.ChecklistWarning == nil || !strings.Contains(*capped.ChecklistWarning, "Bleeds") {
 		t.Fatalf("expected capped plan warning, got %+v err=%v", capped, err)
 	}
 	if !core.PathExists(filepath.Join(dir, capped.Path)) {

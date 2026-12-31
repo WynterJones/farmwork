@@ -41,14 +41,14 @@ status:
 view:
     farmwork view
 
-# Show unblocked Beads issues ready to work on
+# Show unblocked Bleeds issues ready to work on
 ready:
     bd ready
 
-# List open Beads issues
+# List open Bleeds issues
 issues:
     bd list --status open
 
-# Snapshot Beads to .bleeds/backup/ (bd 0.60 saves every write to Dolt)
+# Snapshot Bleeds to .bleeds/bleeds-backup/
 sync:
     bd backup

@@ -15,7 +15,7 @@ func resourceDefinitions() []map[string]any {
 
 func promptDefinitions() []map[string]any {
 	return []map[string]any{
-		{"name": "audit", "description": "Run a deterministic Farmwork audit, check state-machine/monolith hotspots, checklist conciseness, Beads ready work, and Justfile alignment."},
+		{"name": "audit", "description": "Run a deterministic Farmwork audit, check state-machine/monolith hotspots, checklist conciseness, Bleeds ready work, and Justfile alignment."},
 		{"name": "inspect", "description": "Team of Reviewers: run deterministic gates/scans, then fan out 4 parallel read-only single-lens pillar reviewers (Security, Performance, Accessibility, Code Quality)."},
 		{
 			"name":        "verify",
@@ -26,11 +26,11 @@ func promptDefinitions() []map[string]any {
 		{"name": "performance", "description": "Audit runtime speed, queries, bundle size, and rendering, then save _AUDIT/PERFORMANCE.md."},
 		{
 			"name":        "plan",
-			"description": "Research the codebase, record a big plan in _PLANS/ (with optional disjoint lanes) + concise checklist item, and break granular tasks into Beads.",
+			"description": "Research the codebase, record a big plan in _PLANS/ (with optional disjoint lanes) + concise checklist item, and break granular tasks into Bleeds.",
 			"arguments":   []map[string]any{{"name": "feature", "description": "Big plan or feature to plan", "required": true}},
 		},
 		{"name": "new-ideas", "description": "Review GARDEN.md and COMPOST.md, brainstorm 8 tailored ideas, and plant the user's picks."},
-		{"name": "ship", "description": "Verify quality gates, run fresh read-only diff verification, close/sync Beads tasks, check off checklist items, and commit/push."},
+		{"name": "ship", "description": "Verify quality gates, run fresh read-only diff verification, close/sync Bleeds tasks, check off checklist items, and commit/push."},
 	}
 }
 
@@ -45,7 +45,7 @@ func getPrompt(name string, args map[string]string) (map[string]any, error) {
 	}
 	switch name {
 	case "audit":
-		return msg(`Call ` + "`farmwork_audit`" + `, ` + "`farmwork_beads`" + ` (` + "`action: \"ready\"`" + `), and ` + "`farmwork_just`" + ` (` + "`action: \"list\"`" + `). Summarize the health score breakdown (flagging stale gates, bloated checklists >30 items that belong in Beads, or context drift), surface oversized files or implicit state-machine hotspots (boolean flag clusters or loose status mutations), list ready Beads tasks, verify ` + "`justfile`" + ` matches configured scripts, and highlight the top 2–3 highest-leverage improvements. Do not commit any changes.`), nil
+		return msg(`Call ` + "`farmwork_audit`" + `, ` + "`farmwork_bleeds`" + ` (` + "`action: \"ready\"`" + `), and ` + "`farmwork_just`" + ` (` + "`action: \"list\"`" + `). Summarize the health score breakdown (flagging stale gates, bloated checklists >30 items that belong in Bleeds, or context drift), surface oversized files or implicit state-machine hotspots (boolean flag clusters or loose status mutations), list ready Bleeds tasks, verify ` + "`justfile`" + ` matches configured scripts, and highlight the top 2–3 highest-leverage improvements. Do not commit any changes.`), nil
 	case "inspect":
 		return msg(`First run deterministic checks: ` + "`farmwork_status`" + `, ` + "`farmwork_gates`" + `, ` + "`farmwork_audit`" + ` (` + "`pillar: \"security\"`" + `), and ` + "`farmwork_audit`" + ` (` + "`pillar: \"code-quality\"`" + `). Then apply the Team of Reviewers pattern: if your host supports subagents, launch 4 parallel read-only single-lens reviewers (one dedicated solely to Security/OWASP, one to Performance, one to Accessibility, and one to Code Quality & state machines — recommending native language constructs first rather than external state-machine libraries). If single-threaded, execute 4 focused sequential passes without mixing lenses. Aggregate findings by severity (CRITICAL / HIGH / MEDIUM / LOW) with ` + "`file:line`" + ` references and save pillar reports via ` + "`farmwork_audit`" + ` (` + "`pillar`" + `, ` + "`score`" + `, ` + "`status`" + `, ` + "`summary`" + `, ` + "`findings`" + `, ` + "`recommendations`" + `).`), nil
 	case "verify":
@@ -61,11 +61,11 @@ func getPrompt(name string, args map[string]string) (map[string]any, error) {
 		return msg(`Inspect this codebase for performance bottlenecks (N+1 queries, missing indexes, heavy bundles, blocking I/O, unnecessary re-renders, memory leaks). Save the structured findings and honest 0-10 score to ` + "`_AUDIT/PERFORMANCE.md`" + ` using ` + "`farmwork_audit`" + ` (` + "`pillar: \"performance\"`" + `, ` + "`score`" + `, ` + "`summary`" + `, ` + "`findings`" + `, ` + "`recommendations`" + `).`), nil
 	case "plan":
 		feature := args["feature"]
-		return msg(fmt.Sprintf(`Investigate the codebase for: "%s". Check `+"`farmwork_garden`"+` (`+"`action: \"list\"`"+`), `+"`farmwork_checklist`"+` (`+"`action: \"list\"`"+`), and `+"`farmwork_beads`"+` (`+"`action: \"ready\"`"+`). Save a crisp plan using `+"`farmwork_plan`"+` (`+"`action: \"create\"`"+`) — this automatically adds ONE concise big-plan item to `+"`_AUDIT/CHECKLIST.md`"+` (`+"`Big Plans & Future Roadmap`"+`) for humans. If the work naturally splits across independent folders with zero shared-file edits, pass strictly disjoint `+"`lanes`"+` (`+"`name`"+`, `+"`paths`"+`, `+"`steps`"+`) so `+"`to-beads`"+` wires intra-lane dependencies and safe cross-lane parallelism; if steps are coupled or touch the same files, omit `+"`lanes`"+` and execute in 1 thread. NEVER add granular subtasks to the checklist; once confirmed, run `+"`farmwork_plan`"+` (`+"`action: \"to-beads\"`"+`). Ask for explicit confirmation before editing implementation code.`, feature)), nil
+		return msg(fmt.Sprintf(`Investigate the codebase for: "%s". Check `+"`farmwork_garden`"+` (`+"`action: \"list\"`"+`), `+"`farmwork_checklist`"+` (`+"`action: \"list\"`"+`), and `+"`farmwork_bleeds`"+` (`+"`action: \"ready\"`"+`). Save a crisp plan using `+"`farmwork_plan`"+` (`+"`action: \"create\"`"+`) — this automatically adds ONE concise big-plan item to `+"`_AUDIT/CHECKLIST.md`"+` (`+"`Big Plans & Future Roadmap`"+`) for humans. If the work naturally splits across independent folders with zero shared-file edits, pass strictly disjoint `+"`lanes`"+` (`+"`name`"+`, `+"`paths`"+`, `+"`steps`"+`) so `+"`to-beads`"+` wires intra-lane dependencies and safe cross-lane parallelism; if steps are coupled or touch the same files, omit `+"`lanes`"+` and execute in 1 thread. NEVER add granular subtasks to the checklist; once confirmed, run `+"`farmwork_plan`"+` (`+"`action: \"to-beads\"`"+`). Ask for explicit confirmation before editing implementation code.`, feature)), nil
 	case "new-ideas":
 		return msg(`Call ` + "`farmwork_garden`" + ` (` + "`action: \"list\"`" + `) and inspect the repository structure. Propose 8 concrete, high-leverage ideas tailored to this project while avoiding anything already in COMPOST.md. Present them as a numbered list and ask which numbers the user wants to plant via ` + "`farmwork_garden`" + ` (` + "`action: \"plant\"`" + `).`), nil
 	case "ship":
-		return msg(`Run ` + "`farmwork_gates`" + ` to verify lint, test, build, and secrets security checks pass. For non-trivial or multi-file diffs, launch a fresh read-only verifier subagent (` + "`verify`" + ` prompt) against ` + "`_PLANS/`" + ` and ` + "`git diff`" + ` (and run ` + "`inspect`" + ` Team of Reviewers for large changes) instead of relying solely on same-thread self-review. Confirm ` + "`justfile`" + ` recipes still match any added or changed scripts, close finished granular agent tasks in Beads (` + "`farmwork_beads`" + ` ` + "`close`" + ` + ` + "`sync`" + `), check off any newly satisfied big-picture items in ` + "`_AUDIT/CHECKLIST.md`" + ` (` + "`farmwork_checklist`" + `), run ` + "`farmwork_audit`" + ` to refresh _AUDIT/FARMHOUSE.md, and prepare a clean commit and push.`), nil
+		return msg(`Run ` + "`farmwork_gates`" + ` to verify lint, test, build, and secrets security checks pass. For non-trivial or multi-file diffs, launch a fresh read-only verifier subagent (` + "`verify`" + ` prompt) against ` + "`_PLANS/`" + ` and ` + "`git diff`" + ` (and run ` + "`inspect`" + ` Team of Reviewers for large changes) instead of relying solely on same-thread self-review. Confirm ` + "`justfile`" + ` recipes still match any added or changed scripts, close finished granular agent tasks in Bleeds (` + "`farmwork_bleeds`" + ` ` + "`close`" + ` + ` + "`sync`" + `), check off any newly satisfied big-picture items in ` + "`_AUDIT/CHECKLIST.md`" + ` (` + "`farmwork_checklist`" + `), run ` + "`farmwork_audit`" + ` to refresh _AUDIT/FARMHOUSE.md, and prepare a clean commit and push.`), nil
 	default:
 		return nil, fmt.Errorf("Unknown prompt: %s", name)
 	}
@@ -75,7 +75,7 @@ func toolDefinitions() []map[string]any {
 	return []map[string]any{
 		{
 			"name":        "farmwork_status",
-			"description": "Get deterministic Farmwork project health score (0-10), breakdown, Beads summary, Justfile recipes, detected stack/commands, test count, last gates, checklist %, Idea Garden counts, plans, and git state. Compact by default; pass verbose: true for full detail.",
+			"description": "Get deterministic Farmwork project health score (0-10), breakdown, Bleeds summary, Justfile recipes, detected stack/commands, test count, last gates, checklist %, Idea Garden counts, plans, and git state. Compact by default; pass verbose: true for full detail.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -189,7 +189,7 @@ func toolDefinitions() []map[string]any {
 			},
 		},
 		{
-			"name":        "farmwork_beads",
+			"name":        "farmwork_bleeds",
 			"description": "Agent-facing granular task & dependency execution tracker via Bleeds (bleeds-first when .bleeds/bleeds.db exists, bd fallback). Actions: 'status', 'ready', 'list', 'create', 'claim', 'update', 'close', 'dep', 'sync', or 'init'.",
 			"inputSchema": map[string]any{
 				"type": "object",

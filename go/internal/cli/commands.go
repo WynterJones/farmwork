@@ -393,7 +393,7 @@ func runDoctorCmd(args []string, t *term, out io.Writer) int {
 		{Label: "_AUDIT/GARDEN.md", Passed: health.Files.Garden, Fix: repairCmd},
 		{Label: "_PLANS/ directory", Passed: health.Files.PlansDir, Fix: repairCmd},
 		{Label: "Maintained justfile present", Passed: health.Justfile.Exists, Fix: "Run `farmwork just --init`"},
-		{Label: "Beads (.bleeds/) task graph initialized", Passed: health.Beads.Initialized, Fix: "Run `farmwork beads --init`"},
+		{Label: "Bleeds (.bleeds/) task graph initialized", Passed: health.Beads.Initialized, Fix: "Run `farmwork beads --init`"},
 		{Label: "Context, checklist conciseness & justfile hygiene", Passed: health.ContextHygiene.Clean, Fix: strings.Join(hygieneFix, "; ")},
 		{Label: "Code & state-machine hygiene", Passed: cq.Clean, Fix: strings.Join(cqFix, " · ")},
 		{Label: "Automated test files detected", Passed: health.Metrics.TestFiles > 0, Fix: fmt.Sprintf(`Add tests for stack "%s"`, health.Stack)},

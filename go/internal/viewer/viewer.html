@@ -701,7 +701,7 @@
       </form>
     </div>
     <p style="font-size:0.86rem;line-height:1.6;margin:0 0 1rem;color:var(--latte-300)">
-      A <strong style="color:var(--latte-50)">Farm</strong> is a project kept out of Trash Mountain using plain Markdown, Beads, and a maintained Justfile stored right in git.
+      A <strong style="color:var(--latte-50)">Farm</strong> is a project kept out of Trash Mountain using plain Markdown, Bleeds, and a maintained Justfile stored right in git.
     </p>
     <div style="font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--latte-400)">Core Files</div>
     <div class="help-grid">
@@ -1231,7 +1231,7 @@
 
       const tabDefs = [
         { id: "overview", label: "Audit", count: "" },
-        { id: "beads", label: "Beads", count: beadsInfo.initialized ? beadsInfo.summary.ready + " ready" : "off" },
+        { id: "beads", label: "Bleeds", count: beadsInfo.initialized ? beadsInfo.summary.ready + " ready" : "off" },
         { id: "justfile", label: "Justfile", count: justInfo.exists ? String(justInfo.recipes.length) : "off" },
         { id: "checklists", label: "Checklists", count: checklist.summary.percent + "%" },
         { id: "ideas", label: "Ideas", count: String(garden.ideas.length) },
@@ -1377,15 +1377,15 @@
         `;
         return !beadsInfo.initialized ? `
           <div class="surface empty-state">
-            <h3>Beads Not Initialized</h3>
-            <p style="margin:0.4rem auto 1rem;max-inline-size:520px;font-size:0.86rem">Beads (<code>bd</code>) is for agents — track granular execution tasks and dependencies here while keeping human big plans concise in Checklists.</p>
-            ${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-primary btn-sm" id="btn-beads-init">Initialize Beads (.bleeds/)</button>' : '<a href="https://beads.gascity.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Install Beads</a>'}
+            <h3>Bleeds Not Initialized</h3>
+            <p style="margin:0.4rem auto 1rem;max-inline-size:520px;font-size:0.86rem">Bleeds (<code>bd</code>) is for agents — track granular execution tasks and dependencies here while keeping human big plans concise in Checklists.</p>
+            ${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-primary btn-sm" id="btn-beads-init">Initialize Bleeds (.bleeds/)</button>' : '<a href="https://beads.gascity.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Install Bleeds</a>'}
           </div>
         ` : `
           <p style="margin:0 0 1rem;font-size:0.82rem;color:var(--latte-400)"><strong style="color:var(--latte-200)">For agents:</strong> granular tasks, subtasks, and dependencies. Big plans stay concise for humans in <strong>Checklists</strong>.</p>
           ${focusId ? `
             <div class="legacy-banner" role="status" style="align-items:center;justify-content:space-between">
-              <div>Following checklist link for Beads work <code>${esc(focusId)}</code> (${visibleIssues.length} matching issues).</div>
+              <div>Following checklist link for Bleeds work <code>${esc(focusId)}</code> (${visibleIssues.length} matching issues).</div>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-bead-focus">Show all beads</button>
             </div>
           ` : ""}
@@ -1396,7 +1396,7 @@
               <span class="badge badge-muted">${s.open} open</span>
               <span class="badge badge-muted">${s.closed} closed</span>
             </div>
-            ${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-beads-sync">Back up Beads (bd backup)</button>' : ""}
+            ${!isLegacy && beadsInfo.installed ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-beads-sync">Back up Bleeds (bd backup)</button>' : ""}
           </div>
           ${!isLegacy && beadsInfo.installed ? `
             <div class="surface" style="padding:1.2rem 1.4rem;margin-block-end:1.5rem">
@@ -1457,12 +1457,12 @@
           return exact ? "beads: " + beadsId + " · " + (exact.status || "open") : "beads: " + beadsId;
         };
         return `
-          <p style="margin:0 0 1rem;font-size:0.82rem;color:var(--latte-400)"><strong style="color:var(--latte-200)">For humans:</strong> concise big plans, future roadmap, and standards (&le;${checklist.summary.maxRecommended || 30} items). Detailed agent tasks live in <strong>Beads</strong>.</p>
+          <p style="margin:0 0 1rem;font-size:0.82rem;color:var(--latte-400)"><strong style="color:var(--latte-200)">For humans:</strong> concise big plans, future roadmap, and standards (&le;${checklist.summary.maxRecommended || 30} items). Detailed agent tasks live in <strong>Bleeds</strong>.</p>
           ${checklist.summary.bloated ? `<div class="legacy-banner" role="status">${esc(checklist.summary.warning)}</div>` : ""}
           <div class="progress-card ${complete ? "complete" : "surface"}">
             <div style="display:flex;justify-content:space-between;margin-block-end:0.75rem"><span>Standards</span><strong style="font-family:var(--font-mono);color:${complete ? "var(--sage-200)" : "var(--honey-200)"}">${std.percent}%</strong></div>
             <div class="progress-track" role="progressbar" aria-label="Standards progress" aria-valuenow="${std.percent}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${std.percent}%"></div></div>
-            <div style="margin-block-start:0.55rem;font-size:0.76rem;color:var(--latte-400)">${std.completed} of ${std.active} standards · ${plansInfo.completed}/${plansInfo.total} big plans done${checklist.summary.linkedToBeads ? ` · ${checklist.summary.linkedToBeads} linked to Beads` : ""}</div>
+            <div style="margin-block-start:0.55rem;font-size:0.76rem;color:var(--latte-400)">${std.completed} of ${std.active} standards · ${plansInfo.completed}/${plansInfo.total} big plans done${checklist.summary.linkedToBeads ? ` · ${checklist.summary.linkedToBeads} linked to Bleeds` : ""}</div>
           </div>
           ${Object.entries(groups).map(([grp, items]) => `
             <div class="check-group-title">${esc(grp)}</div>
@@ -1474,13 +1474,13 @@
                 </button>
                 <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
                   ${it.planPath ? `<button type="button" class="farm-info-btn" data-open-doc="${esc(it.planPath)}" title="Open linked plan">Plan</button>` : ""}
-                  ${it.beadsId ? `<button type="button" class="farm-info-btn gold" data-open-bead="${esc(it.beadsId)}" title="Follow to underlying Beads tasks">${esc(beadLabel(it.beadsId))}</button>` : ""}
+                  ${it.beadsId ? `<button type="button" class="farm-info-btn gold" data-open-bead="${esc(it.beadsId)}" title="Follow to underlying Bleeds tasks">${esc(beadLabel(it.beadsId))}</button>` : ""}
                   ${isLegacy ? "" : `<button type="button" class="btn btn-secondary btn-sm" data-skip-id="${it.id}" data-skip-next="${it.state === "skip" ? "pending" : "skip"}">${it.state === "skip" ? "Restore" : "Skip"}</button>`}
                 </div>
               </div>
             `).join("")}
           `).join("") || '<div class="surface empty-state"><h3>No checklist items yet</h3></div>'}
-          ${isLegacy ? "" : `<div class="surface" style="padding:1.15rem 1.3rem;margin-block-start:1.5rem"><form class="inline-form" id="add-check-form" aria-label="Add big plan or standard"><label for="chk-grp" class="sr-only">Group</label><input id="chk-grp" class="input-primary" name="group" value="Big Plans &amp; Future Roadmap" style="max-inline-size:235px" /><label for="chk-title" class="sr-only">Big plan or standard</label><input id="chk-title" class="input-primary" name="title" placeholder="Add a big plan, future plan, or standard..." required /><label for="chk-beads" class="sr-only">Related Beads ID (optional)</label><input id="chk-beads" class="input-primary" name="beadsId" placeholder="Beads ID (optional)" style="max-inline-size:155px" /><button type="submit" class="btn btn-primary btn-sm">+ Add Item</button></form></div>`}
+          ${isLegacy ? "" : `<div class="surface" style="padding:1.15rem 1.3rem;margin-block-start:1.5rem"><form class="inline-form" id="add-check-form" aria-label="Add big plan or standard"><label for="chk-grp" class="sr-only">Group</label><input id="chk-grp" class="input-primary" name="group" value="Big Plans &amp; Future Roadmap" style="max-inline-size:235px" /><label for="chk-title" class="sr-only">Big plan or standard</label><input id="chk-title" class="input-primary" name="title" placeholder="Add a big plan, future plan, or standard..." required /><label for="chk-beads" class="sr-only">Related Bleeds ID (optional)</label><input id="chk-beads" class="input-primary" name="beadsId" placeholder="Bleeds ID (optional)" style="max-inline-size:155px" /><button type="submit" class="btn btn-primary btn-sm">+ Add Item</button></form></div>`}
         `;
       }
 
@@ -1518,7 +1518,7 @@
                     <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
                       <span class="badge ${p.completed ? "badge-success" : "badge-gold"}">${esc(p.status)}</span>
                       <button type="button" class="btn btn-secondary btn-sm" data-open-doc="${esc(p.path)}">Reader</button>
-                      ${!isLegacy && beadsInfo.initialized && !p.beadsEpic && !p.completed ? `<button type="button" class="btn btn-secondary btn-sm" data-plan-beads="${esc(p.slug)}">Create Beads</button>` : ""}
+                      ${!isLegacy && beadsInfo.initialized && !p.beadsEpic && !p.completed ? `<button type="button" class="btn btn-secondary btn-sm" data-plan-beads="${esc(p.slug)}">Create Bleeds</button>` : ""}
                       ${!isLegacy && !p.completed ? `<button type="button" class="btn btn-primary btn-sm" data-complete-plan="${esc(p.slug)}">Mark Complete</button>` : ""}
                     </div>
                   </div>
@@ -1612,7 +1612,7 @@
         el.addEventListener("click", () => {
           state.beadFocusId = el.dataset.openBead;
           transitionRoute({ type: "SWITCH_TAB", tab: "beads" });
-          announce("Showing Beads tasks for " + el.dataset.openBead);
+          announce("Showing Bleeds tasks for " + el.dataset.openBead);
           render();
         });
       }
