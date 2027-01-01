@@ -76,9 +76,10 @@ func worktreePaths(dir string) []string {
 	return paths
 }
 
-// measureTree returns the total size and the newest change. Installed packages count
-// toward size only, because their dates say nothing about when the work happened. Folder
-// dates count only when there are no files: deleting a stray file refreshes the folder.
+// measureTree returns the total size and the newest change. Installed packages and git's
+// own files count toward size only: their dates say nothing about when the work happened,
+// and even `git status` rewrites the index. Folder dates count only when there are no
+// files, because deleting a stray file refreshes the folder.
 func measureTree(root string) (size int64, newest time.Time, complete bool) {
 	var rootAt time.Time
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -95,8 +96,9 @@ func measureTree(root string) (size int64, newest time.Time, complete bool) {
 		if info.Mode().IsRegular() {
 			size += info.Size()
 		}
-		inPackages := strings.Contains(p[len(root):]+"/", "/node_modules/")
-		if !inPackages && d.Name() != ".DS_Store" && !d.IsDir() && info.ModTime().After(newest) {
+		inside := p[len(root):] + "/"
+		undated := strings.Contains(inside, "/node_modules/") || strings.Contains(inside, "/.git/")
+		if !undated && d.Name() != ".DS_Store" && !d.IsDir() && info.ModTime().After(newest) {
 			newest = info.ModTime()
 		}
 		return nil

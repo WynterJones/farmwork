@@ -223,6 +223,7 @@ func TestScanJunkFindsNeverCommittedFilesAndAgentLeftovers(t *testing.T) {
 	write("new.py", time.Now())
 	write(".farmwork/active/new.txt", time.Now())
 	write(".farmwork/run/node_modules/x/fresh.js", time.Now())
+	write(".farmwork/run/clone/.git/index", time.Now())
 	runGitTest(t, dir, "worktree", "add", "-q", ".farmwork/tree", "-b", "side")
 	for _, rel := range []string{".farmwork/tree/.git", ".farmwork/tree/.gitignore", ".farmwork/tree/README.md", ".farmwork/tree/src/app.js"} {
 		if err := os.Chtimes(filepath.Join(dir, rel), old, old); err != nil {
