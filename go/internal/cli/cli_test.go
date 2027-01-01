@@ -88,6 +88,20 @@ func TestCLICommandsEndToEnd(t *testing.T) {
 	if code, body := run("plan", "create", "Go CLI Launch", "--json"); code != 0 || !strings.Contains(body, "GO_CLI_LAUNCH.md") {
 		t.Fatalf("plan create failed: code=%d body=%s", code, body)
 	}
+	t.Setenv("FARMWORK_HOME", t.TempDir())
+	_ = os.WriteFile(filepath.Join(dir, ".DS_Store"), []byte("x"), 0o644)
+	if code, body := run("clean", "--json"); code != 0 || !strings.Contains(body, `"safeCount":1`) {
+		t.Fatalf("clean list failed: code=%d body=%s", code, body)
+	}
+	if code, body := run("clean", "package.json", "--json"); code == 0 || !strings.Contains(body, "--apply") {
+		t.Fatalf("clean must not move files without --apply: code=%d body=%s", code, body)
+	}
+	if code, body := run("clean", "--apply", "--json"); code != 0 || !strings.Contains(body, `"moved":[".DS_Store"]`) {
+		t.Fatalf("clean --apply failed: code=%d body=%s", code, body)
+	}
+	if code, body := run("clean", "--restore", "--json"); code != 0 || !strings.Contains(body, `"restored":[".DS_Store"]`) {
+		t.Fatalf("clean --restore failed: code=%d body=%s", code, body)
+	}
 	if code, body := run("just", "--json"); code != 0 || !strings.Contains(body, `"exists":true`) {
 		t.Fatalf("just list failed: code=%d body=%s", code, body)
 	}

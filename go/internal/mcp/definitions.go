@@ -45,7 +45,7 @@ func getPrompt(name string, args map[string]string) (map[string]any, error) {
 	}
 	switch name {
 	case "audit":
-		return msg(`Call ` + "`farmwork_audit`" + `, ` + "`farmwork_bleeds`" + ` (` + "`action: \"ready\"`" + `), and ` + "`farmwork_just`" + ` (` + "`action: \"list\"`" + `). Summarize the health score breakdown (flagging stale gates, bloated checklists >30 items that belong in Bleeds, or context drift), surface oversized files or implicit state-machine hotspots (boolean flag clusters or loose status mutations), list ready Bleeds tasks, verify ` + "`justfile`" + ` matches configured scripts, and highlight the top 2–3 highest-leverage improvements. Do not commit any changes.`), nil
+		return msg(`Call ` + "`farmwork_audit`" + `, ` + "`farmwork_bleeds`" + ` (` + "`action: \"ready\"`" + `), and ` + "`farmwork_just`" + ` (` + "`action: \"list\"`" + `). Summarize the health score breakdown (flagging stale gates, bloated checklists >30 items that belong in Bleeds, or context drift), surface oversized files or implicit state-machine hotspots (boolean flag clusters or loose status mutations), list ready Bleeds tasks, list any junk files (open each review one via ` + "`farmwork_clean`" + ` and ask the user which to move), verify ` + "`justfile`" + ` matches configured scripts, and highlight the top 2–3 highest-leverage improvements. Do not commit any changes.`), nil
 	case "inspect":
 		return msg(`First run deterministic checks: ` + "`farmwork_status`" + `, ` + "`farmwork_gates`" + `, ` + "`farmwork_audit`" + ` (` + "`pillar: \"security\"`" + `), and ` + "`farmwork_audit`" + ` (` + "`pillar: \"code-quality\"`" + `). Then apply the Team of Reviewers pattern: if your host supports subagents, launch 4 parallel read-only single-lens reviewers (one dedicated solely to Security/OWASP, one to Performance, one to Accessibility, and one to Code Quality & state machines — recommending native language constructs first rather than external state-machine libraries). If single-threaded, execute 4 focused sequential passes without mixing lenses. Aggregate findings by severity (CRITICAL / HIGH / MEDIUM / LOW) with ` + "`file:line`" + ` references and save pillar reports via ` + "`farmwork_audit`" + ` (` + "`pillar`" + `, ` + "`score`" + `, ` + "`status`" + `, ` + "`summary`" + `, ` + "`findings`" + `, ` + "`recommendations`" + `).`), nil
 	case "verify":
@@ -65,7 +65,7 @@ func getPrompt(name string, args map[string]string) (map[string]any, error) {
 	case "new-ideas":
 		return msg(`Call ` + "`farmwork_garden`" + ` (` + "`action: \"list\"`" + `) and inspect the repository structure. Propose 8 concrete, high-leverage ideas tailored to this project while avoiding anything already in COMPOST.md. Present them as a numbered list and ask which numbers the user wants to plant via ` + "`farmwork_garden`" + ` (` + "`action: \"plant\"`" + `).`), nil
 	case "ship":
-		return msg(`Run ` + "`farmwork_gates`" + ` to verify lint, test, build, and secrets security checks pass. For non-trivial or multi-file diffs, launch a fresh read-only verifier subagent (` + "`verify`" + ` prompt) against ` + "`_PLANS/`" + ` and ` + "`git diff`" + ` (and run ` + "`inspect`" + ` Team of Reviewers for large changes) instead of relying solely on same-thread self-review. Confirm ` + "`justfile`" + ` recipes still match any added or changed scripts, close finished granular agent tasks in Bleeds (` + "`farmwork_bleeds`" + ` ` + "`close`" + ` + ` + "`sync`" + `), check off any newly satisfied big-picture items in ` + "`_AUDIT/CHECKLIST.md`" + ` (` + "`farmwork_checklist`" + `), run ` + "`farmwork_audit`" + ` to refresh _AUDIT/FARMHOUSE.md, and prepare a clean commit and push.`), nil
+		return msg(`Run ` + "`farmwork_gates`" + ` to verify lint, test, build, and secrets security checks pass. For non-trivial or multi-file diffs, launch a fresh read-only verifier subagent (` + "`verify`" + ` prompt) against ` + "`_PLANS/`" + ` and ` + "`git diff`" + ` (and run ` + "`inspect`" + ` Team of Reviewers for large changes) instead of relying solely on same-thread self-review. Confirm ` + "`justfile`" + ` recipes still match any added or changed scripts, close finished granular agent tasks in Bleeds (` + "`farmwork_bleeds`" + ` ` + "`close`" + ` + ` + "`sync`" + `), check off any newly satisfied big-picture items in ` + "`_AUDIT/CHECKLIST.md`" + ` (` + "`farmwork_checklist`" + `), run ` + "`farmwork_audit`" + ` to refresh _AUDIT/FARMHOUSE.md, clear any screenshots, notes or logs this work left behind (` + "`farmwork_clean`" + `), and prepare a clean commit and push.`), nil
 	default:
 		return nil, fmt.Errorf("Unknown prompt: %s", name)
 	}
@@ -110,6 +110,19 @@ func toolDefinitions() []map[string]any {
 						},
 					},
 					"recommendations": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+				},
+			},
+		},
+		{
+			"name":        "farmwork_clean",
+			"description": "Find and clear junk files: stray screenshots, stale notes, logs, backup copies, system leftovers. Actions: 'list' (read-only), 'apply' (moves files to ~/.farmwork/compost; without `files` it moves only tier 'safe'), 'restore'. Open each 'review' file and get the user's OK before passing it in `files`.",
+			"inputSchema": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"action":      map[string]any{"type": "string", "enum": []string{"list", "apply", "restore"}, "default": "list"},
+					"files":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Exact paths from 'list' to move"},
+					"id":          map[string]any{"type": "string", "description": "Cleanup id to restore (default: latest)"},
+					"projectPath": map[string]any{"type": "string"},
 				},
 			},
 		},

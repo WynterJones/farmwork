@@ -132,6 +132,27 @@ farmwork doctor [--json]                                  # Diagnose configurati
 
 ---
 
+## Clearing Junk Files
+
+Every `farmwork audit` counts junk files: stray screenshots, old working notes, logs, backup copies, and system leftovers like `.DS_Store`. The audit never moves anything. This is in the Go build (`go/`) only, not the npm package yet.
+
+```bash
+farmwork clean                        # List junk and why each file is on the list
+farmwork clean --apply                # Move only the safe leftovers
+farmwork clean --apply HANDOFF.md     # Move files you've looked at, by name
+farmwork clean --restore [id]         # Put the last (or a named) cleanup back
+```
+
+A file is only listed when nothing else in the repo mentions it, it's at least 7 days old (30 for notes), and it has no uncommitted edits. System leftovers skip those age and mention checks. Files move to `~/.farmwork/compost/` instead of being deleted. To protect files, add them to `.farmwork.json`:
+
+```json
+{ "clean": { "keep": ["docs/evidence/", "HANDOFF.md", "*.log"] } }
+```
+
+Agents get the same thing through the `farmwork_clean` MCP tool.
+
+---
+
 ## Past Farmwork Projects (v1 / v2)
 
 Farmwork v3 **never auto-updates or modifies past Farmwork v1/v2 projects**.

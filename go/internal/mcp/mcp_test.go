@@ -72,7 +72,7 @@ func TestMcpServerJSONRPCAndTokenBudget(t *testing.T) {
 	// Notification (no response expected)
 	_, _ = inW.Write([]byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}` + "\n"))
 
-	// 2. tools/list -> exact 8 tools
+	// 2. tools/list -> exact 9 tools
 	toolsResp := call(2, "tools/list", map[string]any{})
 	rawTools := toolsResp["result"].(map[string]any)["tools"].([]any)
 	names := make([]string, 0, len(rawTools))
@@ -81,7 +81,7 @@ func TestMcpServerJSONRPCAndTokenBudget(t *testing.T) {
 	}
 	sort.Strings(names)
 	wantTools := []string{
-		"farmwork_audit", "farmwork_bleeds", "farmwork_checklist", "farmwork_garden",
+		"farmwork_audit", "farmwork_bleeds", "farmwork_checklist", "farmwork_clean", "farmwork_garden",
 		"farmwork_gates", "farmwork_just", "farmwork_plan", "farmwork_status",
 	}
 	if strings.Join(names, ",") != strings.Join(wantTools, ",") {

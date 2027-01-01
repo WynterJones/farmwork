@@ -143,6 +143,7 @@ const FarmworkStandardsMD = `# Farmwork v3 Agent Standards
 6. **Keep Modules Small & Honest** — Split files before they turn into monoliths (>700 lines), remove dead code and debug noise, and preserve comments that explain *why* a non-obvious decision exists.
 7. **Verify Gates Before Shipping** — Run ` + "`farmwork_gates`" + ` (lint, test, build, security) on the current commit before claiming work is done.
 8. **Keep ` + "`AGENTS.md`" + ` Lean & Capture Tangents** — Keep repo instructions concise (<180 lines) and plant out-of-scope ideas in ` + "`_AUDIT/GARDEN.md`" + ` (` + "`farmwork_garden`" + `) instead of expanding the current diff.
+9. **Leave No Junk Behind** — Keep screenshots, one-off notes, logs, and backup copies out of the repo. Run ` + "`farmwork_clean`" + ` (` + "`action: \"list\"`" + `), open each review file before judging it, and only move the ones the user agrees to. Everything moved can be restored.
 
 ## Agent Orchestration Contracts (Single-Thread by Default)
 1. **Default to 1 Thread:** Keep small bug fixes, tight edits, and sequential/coupled tasks in a single thread. Parallelizing coupled steps or editing overlapping files degrades accuracy.
@@ -232,6 +233,10 @@ type Limits struct {
 	MaxFileLines      int `json:"maxFileLines,omitempty"`
 }
 
+type CleanConfig struct {
+	Keep []string `json:"keep,omitempty"`
+}
+
 type GateSummary struct {
 	Date          string            `json:"date"`
 	CommitSha     *string           `json:"commitSha"`
@@ -253,6 +258,7 @@ type Manifest struct {
 	PackageManager *string        `json:"packageManager"`
 	Commands       *Commands      `json:"commands,omitempty"`
 	Limits         Limits         `json:"limits,omitempty"`
+	Clean          CleanConfig    `json:"clean,omitempty"`
 	LastGates      *GateSummary   `json:"lastGates,omitempty"`
 	GateTimeoutMs  *float64       `json:"gateTimeoutMs,omitempty"`
 	GateTimeoutSec *float64       `json:"gateTimeoutSec,omitempty"`

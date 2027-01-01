@@ -14,6 +14,7 @@ type AuditResult struct {
 	Health        HealthReport          `json:"health"`
 	GardenResult  TendGardenResult      `json:"gardenResult"`
 	CodeQuality   CodeQualityScanResult `json:"codeQuality"`
+	Junk          JunkScanResult        `json:"junk"`
 	FarmhousePath string                `json:"farmhousePath"`
 }
 
@@ -50,6 +51,10 @@ func RunAudit(cwd string) (AuditResult, error) {
 	}
 	health := ComputeHealth(dir, true)
 	codeQuality := RunCodeQualityScan(dir, 0, true, 0)
+	junk, err := ScanJunk(dir)
+	if err != nil {
+		return AuditResult{}, err
+	}
 	today := TodayISO()
 	farmhousePath := filepath.Join(dir, "_AUDIT", "FARMHOUSE.md")
 
@@ -148,6 +153,7 @@ func RunAudit(cwd string) (AuditResult, error) {
 | Justfile | %s |
 | State & Hygiene Signals | %s |
 | Context Hygiene | %s |
+| Junk Files | %s |
 | Git Branch | `+"`%s`"+` (%d uncommitted) |
 
 ---
@@ -181,7 +187,7 @@ func RunAudit(cwd string) (AuditResult, error) {
 		health.Metrics.CompletedPlans, health.Metrics.TotalPlans,
 		health.Metrics.ActiveIdeas, health.Metrics.WiltingIdeas,
 		health.Metrics.CompostedIdeas,
-		beadsLine, justLine, hotspotSummary, ctxLine,
+		beadsLine, justLine, hotspotSummary, ctxLine, junk.Summary(),
 		branch, health.Git.DirtyCount,
 		strings.Join(bRows, "\n"),
 		fmtCmd(health.Commands.Lint), fmtCmd(health.Commands.Test), fmtCmd(health.Commands.Build),
@@ -199,6 +205,7 @@ func RunAudit(cwd string) (AuditResult, error) {
 		Health:        health,
 		GardenResult:  gardenResult,
 		CodeQuality:   codeQuality,
+		Junk:          junk.Brief(),
 		FarmhousePath: farmhousePath,
 	}, nil
 }

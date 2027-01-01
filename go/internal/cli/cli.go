@@ -20,6 +20,7 @@ Commands:
   init        Initialize Farmwork v3 (.farmwork.json, AGENTS.md, .mcp.json, justfile, .bleeds/, _AUDIT/, _PLANS/)
   status      Show deterministic project health, test count, checklists, and git state [--json] [--full]
   audit       Run a deterministic audit, tend the Idea Garden, and update _AUDIT/FARMHOUSE.md [--json]
+  clean       List junk files, move them out of the repo, or put them back [--apply [FILES...]] [--restore [ID]] [--json]
   gates       Run detected lint, test, build, and security quality gates [--only ...] [--timeout SEC] [--json]
   security    Run deterministic secrets scan and stack dependency vulnerability audit [--skip-deps] [--json]
   beads       Show Bleeds issue summary and ready unblocked work (or initialize .bleeds/) [--init] [--json]
@@ -84,6 +85,8 @@ func Run(rawArgs []string, in io.Reader, out, errOut io.Writer) int {
 		return runStatus(sub, t, out)
 	case "audit":
 		return runAuditCmd(sub, t, out)
+	case "clean":
+		return runCleanCmd(sub, t, out)
 	case "gates":
 		return runGatesCmd(sub, t, out)
 	case "security":
@@ -298,6 +301,7 @@ func runAuditCmd(args []string, t *term, out io.Writer) int {
 			t.warn(fmt.Sprintf("Debug noise: %s:%d (%s)", d.File, d.Line, d.Type))
 		}
 	}
+	t.kv("Junk Files", res.Junk.Summary())
 	return 0
 }
 

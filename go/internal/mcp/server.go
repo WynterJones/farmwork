@@ -351,6 +351,30 @@ func (s *Server) callTool(name string, args map[string]any) (toolCallResult, boo
 		}
 		return jsonResult(res), true
 
+	case "farmwork_clean":
+		switch action := argStr(args, "action"); action {
+		case "", "list":
+			res, err := core.ScanJunk(dir)
+			if err != nil {
+				return errorResult(err), true
+			}
+			return jsonResult(res), true
+		case "apply":
+			res, err := core.CleanJunk(dir, argStrSlice(args, "files"))
+			if err != nil {
+				return errorResult(err), true
+			}
+			return jsonResult(res), true
+		case "restore":
+			res, err := core.RestoreJunk(dir, argStr(args, "id"))
+			if err != nil {
+				return errorResult(err), true
+			}
+			return jsonResult(res), true
+		default:
+			return errorResult(fmt.Errorf(`Unknown clean action "%s". Use: list, apply, restore.`, action)), true
+		}
+
 	case "farmwork_gates":
 		only := argStrSlice(args, "only")
 		timeoutMs := 0
