@@ -134,7 +134,7 @@ farmwork doctor [--json]                                  # Diagnose configurati
 
 ## Clearing Junk Files
 
-Every `farmwork audit` counts junk files: stray screenshots, old working notes, logs, backup copies, and system leftovers like `.DS_Store`. The audit never moves anything. This is in the Go build (`go/`) only, not the npm package yet.
+Every `farmwork audit` counts junk files: stray screenshots, old working notes, logs, backup copies, and system leftovers like `.DS_Store`. The audit never moves anything. It needs Farmwork 3.6.0 or later.
 
 ```bash
 farmwork clean                        # List junk and why each file is on the list
