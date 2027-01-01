@@ -42,6 +42,8 @@ type JunkFinding struct {
 	Bytes   int64    `json:"bytes"`
 	AgeDays int      `json:"ageDays"`
 	Reason  string   `json:"reason"`
+	// Mentions lists the docs that link here, which need fixing if the file goes.
+	Mentions []string `json:"mentions,omitempty"`
 }
 
 type JunkScanResult struct {
@@ -83,7 +85,7 @@ var (
 	logOrTempRe    = regexp.MustCompile(`(?i)(^nohup\.out$|\.(log|tmp|temp)$)`)
 	imageExtRe     = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|gif)$`)
 	screenshotRe   = regexp.MustCompile(`(?i)(screen[ _-]?shot|screen[ _-]?cap|cleanshot|^verify[ _-]|^(before|after|desktop|mobile)([ _-]|\.))`)
-	agentNoteRe    = regexp.MustCompile(`(?i)(^|[ _-])(summary|notes?|hand-?off|progress|fix(es)?|status|report|implementation|migration|refactor(ing)?|findings|scratch|temp|wip|todo|complete|results)([ _-]|\.)`)
+	agentNoteRe    = regexp.MustCompile(`(?i)(^|[ _-])(summary|notes?|hand-?off|progress|fix(es)?|status|report|implementation|migration|refactor(ing)?|findings|scratch|temp|wip|todo|complete|results|20\d\d-\d\d-\d\d)([ _-]|\.)`)
 	// Shipped artwork, listings and test data are often named like junk and loaded by folder.
 	junkKeepDirRe = regexp.MustCompile(`(?i)(^|/)(public|static|assets?|art|brand|media|([^/]*[-_])?store([-_][^/]*)?|fixtures?|testdata|__snapshots__|__image_snapshots__|[^/]*-snapshots|migrations?|archive|_AUDIT|_PLANS)/`)
 )
@@ -171,6 +173,15 @@ func gitFileSet(dir string, args ...string) (map[string]bool, error) {
 	return set, nil
 }
 
+func insideAny(rel string, folders map[string]bool) bool {
+	for d := path.Dir(rel); d != "."; d = path.Dir(d) {
+		if folders[d] {
+			return true
+		}
+	}
+	return false
+}
+
 func matchesKeep(rel string, keep []string) bool {
 	for _, k := range keep {
 		k = strings.TrimPrefix(strings.TrimSpace(k), "./")
@@ -236,6 +247,19 @@ func (x *nameIndex) match(raw []byte, hit func(cand int)) {
 	}
 }
 
+func readTextFile(dir, rel string) ([]byte, bool) {
+	if skipContentExtRe.MatchString(rel) {
+		return nil, false
+	}
+	full := filepath.Join(dir, rel)
+	info, err := os.Lstat(full)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > junkMaxRefFileSize {
+		return nil, false
+	}
+	raw, err := os.ReadFile(full)
+	return raw, err == nil && bytes.IndexByte(raw, 0) < 0
+}
+
 // dropReferenced removes candidates whose filename appears in any other text file.
 func dropReferenced(dir string, files []string, tracked map[string]bool, cands []junkCandidate) []junkCandidate {
 	index := nameIndex{byDot: map[[2]byte][]indexedName{}}
@@ -263,16 +287,11 @@ func dropReferenced(dir string, files []string, tracked map[string]bool, cands [
 			break
 		}
 		// Farmwork's own report lists junk by name, which must not count as a use.
-		if rel == "_AUDIT/FARMHOUSE.md" || skipContentExtRe.MatchString(rel) {
+		if rel == "_AUDIT/FARMHOUSE.md" {
 			continue
 		}
-		full := filepath.Join(dir, rel)
-		info, err := os.Lstat(full)
-		if err != nil || !info.Mode().IsRegular() || info.Size() > junkMaxRefFileSize {
-			continue
-		}
-		raw, err := os.ReadFile(full)
-		if err != nil || bytes.IndexByte(raw, 0) >= 0 {
+		raw, ok := readTextFile(dir, rel)
+		if !ok {
 			continue
 		}
 		index.match(raw, func(i int) {
@@ -398,23 +417,34 @@ func ScanJunk(cwd string) (JunkScanResult, error) {
 	if err != nil {
 		return res, err
 	}
+	docs, err := scanPlanningDocs(dir, files, tracked, editing, keep)
+	if err != nil {
+		return res, err
+	}
+	planned := map[string]bool{}
+	for _, f := range docs {
+		planned[f.File] = true
+	}
+	res.Findings = append(res.Findings, docs...)
 	for _, c := range cands {
 		f := c.finding
 		last, ok := commitTimes[f.File]
 		if !ok {
 			last = mods[f.File]
 		}
-		f.AgeDays = max(0, int(time.Since(last).Hours()/24))
-		if f.AgeDays < c.minAge {
+		f.AgeDays = daysSince(last)
+		if f.AgeDays < c.minAge || planned[f.File] || insideAny(f.File, planned) {
 			continue
 		}
+		res.Findings = append(res.Findings, f)
+	}
+	for _, f := range res.Findings {
 		if f.Tier == JunkTierSafe {
 			res.SafeCount++
 		} else {
 			res.ReviewCount++
 		}
 		res.TotalBytes += f.Bytes
-		res.Findings = append(res.Findings, f)
 	}
 	sort.SliceStable(res.Findings, func(i, j int) bool {
 		a, b := res.Findings[i], res.Findings[j]
@@ -616,7 +646,7 @@ func RestoreJunk(cwd, id string) (RestoreResult, error) {
 	}
 	for _, rel := range manifest.Files {
 		src, dst := filepath.Join(batch, "files", rel), filepath.Join(dir, rel)
-		if !PathExists(src) {
+		if _, err := os.Lstat(src); err != nil {
 			continue
 		}
 		if _, err := os.Lstat(dst); err == nil || !IsWithinRoot(dir, dst) {

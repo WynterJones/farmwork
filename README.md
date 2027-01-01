@@ -134,7 +134,7 @@ farmwork doctor [--json]                                  # Diagnose configurati
 
 ## Clearing Junk Files
 
-Every `farmwork audit` counts junk files: stray screenshots, old working notes, logs, backup copies, and system leftovers like `.DS_Store`. The audit never moves anything. It needs Farmwork 3.6.0 or later.
+Every `farmwork audit` counts junk files: stray screenshots, old working notes, stale PRDs and handoffs, logs, backup copies, and system leftovers like `.DS_Store`. The audit never moves anything. It needs Farmwork 3.6.0 or later.
 
 ```bash
 farmwork clean                        # List junk and why each file is on the list
@@ -143,7 +143,16 @@ farmwork clean --apply HANDOFF.md     # Move files you've looked at, by name
 farmwork clean --restore [id]         # Put the last (or a named) cleanup back
 ```
 
-A file is only listed when nothing else in the repo mentions it, it's at least 7 days old (30 for notes), and it has no uncommitted edits. System leftovers skip those age and mention checks. It also lists files nobody ever committed (30 days or older), and whole folders in `.farmwork/` that agents left behind, like test runs and exports. Old git worktrees are listed too, but Farmwork won't move them: check the branch, then use `git worktree remove`.
+Most files are only listed when nothing else in the repo mentions them, they're at least 7 days old (30 for notes), and they have no uncommitted edits. System leftovers skip those age and mention checks. It also lists files nobody ever committed (30 days or older), and whole folders in `.farmwork/` that agents left behind, like test runs and exports. Old git worktrees are listed too, but Farmwork won't move them: check the branch, then use `git worktree remove`.
+
+**Stale PRDs and handoffs** (Farmwork 3.7.0 or later) work a little differently, because a README nearly always links to them:
+
+- It looks for PRDs, briefs, plans, roadmaps, proposals and handoffs at the top level and in `docs/`. `_PLANS/` is left alone.
+- A handoff folder is judged one subfolder at a time, so a finished handoff can go while the next one stays.
+- Age counts from the last real edit, when at least a tenth of the lines had changed. Fixing one link doesn't make an old PRD look new. They're listed after 30 days. A folder is as old as its newest file.
+- If other docs still link to it, it's listed with their names so you can fix the links. If code, a script or a config file mentions it, it counts as in use and isn't listed.
+- A folder holding anything that isn't committed, like an ignored `.env`, is never listed.
+- This part needs git history, so run it from the top folder of the repo.
 
 Files move to `~/.farmwork/compost/` instead of being deleted. To protect files, add them to `.farmwork.json`:
 

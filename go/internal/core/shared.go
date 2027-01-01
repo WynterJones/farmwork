@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const Version = "3.6.0-go"
+const Version = "3.7.0-go"
 
 var IgnoredDirs = map[string]bool{
 	"node_modules": true,
