@@ -155,7 +155,7 @@ func TestMcpServerJSONRPCAndTokenBudget(t *testing.T) {
 		t.Fatalf("unexpected perf save resp: %s", perfText)
 	}
 
-	// 6. prompts/list -> exact 8 prompts
+	// 6. prompts/list -> exact 9 prompts
 	prResp := call(9, "prompts/list", map[string]any{})
 	rawPrompts := prResp["result"].(map[string]any)["prompts"].([]any)
 	pNames := make([]string, 0, len(rawPrompts))
@@ -163,7 +163,7 @@ func TestMcpServerJSONRPCAndTokenBudget(t *testing.T) {
 		pNames = append(pNames, rp.(map[string]any)["name"].(string))
 	}
 	sort.Strings(pNames)
-	wantPrompts := []string{"audit", "inspect", "new-ideas", "performance", "plan", "security", "ship", "verify"}
+	wantPrompts := []string{"audit", "cleanup", "inspect", "new-ideas", "performance", "plan", "security", "ship", "verify"}
 	if strings.Join(pNames, ",") != strings.Join(wantPrompts, ",") {
 		t.Fatalf("prompts mismatch: got %v want %v", pNames, wantPrompts)
 	}

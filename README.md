@@ -143,13 +143,15 @@ farmwork clean --apply HANDOFF.md     # Move files you've looked at, by name
 farmwork clean --restore [id]         # Put the last (or a named) cleanup back
 ```
 
-A file is only listed when nothing else in the repo mentions it, it's at least 7 days old (30 for notes), and it has no uncommitted edits. System leftovers skip those age and mention checks. Files move to `~/.farmwork/compost/` instead of being deleted. To protect files, add them to `.farmwork.json`:
+A file is only listed when nothing else in the repo mentions it, it's at least 7 days old (30 for notes), and it has no uncommitted edits. System leftovers skip those age and mention checks. It also lists files nobody ever committed (30 days or older), and whole folders in `.farmwork/` that agents left behind, like test runs and exports. Old git worktrees are listed too, but Farmwork won't move them: check the branch, then use `git worktree remove`.
+
+Files move to `~/.farmwork/compost/` instead of being deleted. To protect files, add them to `.farmwork.json`:
 
 ```json
 { "clean": { "keep": ["docs/evidence/", "HANDOFF.md", "*.log"] } }
 ```
 
-Agents get the same thing through the `farmwork_clean` MCP tool.
+Agents get the same thing through the `farmwork_clean` MCP tool. The `cleanup` prompt runs the Clean-Up Crew: the agent opens every listed item, sorts it into clear, keep or ask, and waits for your OK before it moves anything.
 
 ---
 

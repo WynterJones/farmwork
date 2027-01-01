@@ -22,6 +22,7 @@ func promptDefinitions() []map[string]any {
 			"description": "Builder + Verifier: inspect git diff against _PLANS/ and verification criteria in a fresh read-only subagent thread without modifying files.",
 			"arguments":   []map[string]any{{"name": "plan", "description": "Optional _PLANS/<SLUG>.md filename, slug, or title to verify against", "required": false}},
 		},
+		{"name": "cleanup", "description": "Clean-Up Crew: inspect junk files and agent leftovers, sort them into clear / keep / ask, and move only what the user approves."},
 		{"name": "security", "description": "Run deterministic secrets/dependency scan + OWASP review and save _AUDIT/SECURITY.md."},
 		{"name": "performance", "description": "Audit runtime speed, queries, bundle size, and rendering, then save _AUDIT/PERFORMANCE.md."},
 		{
@@ -55,6 +56,8 @@ func getPrompt(name string, args map[string]string) (map[string]any, error) {
 			target = fmt.Sprintf(` Target plan: "%s".`, plan)
 		}
 		return msg(fmt.Sprintf(`Run a Builder + Verifier check using a fresh, read-only subagent thread (never review your own diff in the builder thread).%s Have the fresh read-only verifier inspect `+"`git status`"+`, `+"`git diff`"+`, `+"`farmwork_gates`"+`, and the matching `+"`_PLANS/*.md`"+` (`+"`## Overview`"+`, `+"`## Files to Modify`"+`, `+"`## Risks & Verification`"+`) without editing any files, and return a structured PASS or CHANGES NEEDED verdict with exact `+"`file:line`"+` gaps, missing edge cases, or stale gates.`, target)), nil
+	case "cleanup":
+		return msg(`Act as the Farmwork Clean-Up Crew. Call ` + "`farmwork_clean`" + ` (` + "`action: \"list\"`" + `). If more than 20 items need review and your host supports subagents, split them between up to 3 read-only inspectors. Open every review item (for folders, list the contents and check the biggest and newest files) and work out what made it, whether anything still needs it, and whether it can be rebuilt. For a worktree, compare its branch with the main branch and check for uncommitted changes. Also read old handoff notes, plans and docs the scan can't judge, and report ones describing finished work without moving them. Sort everything into CLEAR, KEEP or ASK, with the size and a one-line reason each. Flag anything holding customer data, credentials or unpushed work, never quote its contents, and always put it in ASK. Show the user the list and wait for their OK. Then call ` + "`farmwork_clean`" + ` (` + "`action: \"apply\"`" + `) with only the approved paths, add KEEP items to ` + "`clean.keep`" + ` in ` + "`.farmwork.json`" + `, run ` + "`farmwork_gates`" + `, and restore the cleanup if a gate that passed before now fails. Report the space moved and the restore id. Moving files doesn't free disk space until the user deletes the compost folder.`), nil
 	case "security":
 		return msg(`Call ` + "`farmwork_audit`" + ` with ` + "`pillar: \"security\"`" + ` (no score yet) to run the deterministic secrets and dependency vulnerability scan. Then audit the codebase for OWASP Top 10 risks (auth, injection/XSS, secrets, access control, SSRF, headers). Save the structured findings and honest 0-10 score to ` + "`_AUDIT/SECURITY.md`" + ` by calling ` + "`farmwork_audit`" + ` with ` + "`pillar: \"security\"`" + `, ` + "`score`" + `, ` + "`summary`" + `, ` + "`findings`" + `, and ` + "`recommendations`" + `.`), nil
 	case "performance":
@@ -115,7 +118,7 @@ func toolDefinitions() []map[string]any {
 		},
 		{
 			"name":        "farmwork_clean",
-			"description": "Find and clear junk files: stray screenshots, stale notes, logs, backup copies, system leftovers. Actions: 'list' (read-only), 'apply' (moves files to ~/.farmwork/compost; without `files` it moves only tier 'safe'), 'restore'. Open each 'review' file and get the user's OK before passing it in `files`.",
+			"description": "Find and clear junk files: stray screenshots, stale notes, logs, backup copies, never-committed files, old work in .farmwork/. Actions: 'list' (read-only), 'apply' (moves files to ~/.farmwork/compost; without `files` it moves only tier 'safe'), 'restore'. Open each 'review' file and get the user's OK before passing it in `files`.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{

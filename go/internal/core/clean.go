@@ -32,6 +32,7 @@ const (
 	junkNoteMinAgeDays = 30
 	junkAuditListLimit = 20
 	junkMaxRefFileSize = 2 * 1024 * 1024
+	junkKindWorktree   = "worktree"
 )
 
 type JunkFinding struct {
@@ -91,6 +92,9 @@ type junkCandidate struct {
 	finding JunkFinding
 	minAge  int
 	needRef bool
+	// trackedRefs counts only mentions in committed files, so a folder of never-committed
+	// files that name each other does not keep itself alive.
+	trackedRefs bool
 }
 
 func classifyJunk(rel string, size int64, exists map[string]bool) (junkCandidate, bool) {
@@ -233,7 +237,7 @@ func (x *nameIndex) match(raw []byte, hit func(cand int)) {
 }
 
 // dropReferenced removes candidates whose filename appears in any other text file.
-func dropReferenced(dir string, files []string, cands []junkCandidate) []junkCandidate {
+func dropReferenced(dir string, files []string, tracked map[string]bool, cands []junkCandidate) []junkCandidate {
 	index := nameIndex{byDot: map[[2]byte][]indexedName{}}
 	pending := 0
 	for i, c := range cands {
@@ -242,6 +246,12 @@ func dropReferenced(dir string, files []string, cands []junkCandidate) []junkCan
 		}
 		pending++
 		base := path.Base(c.finding.File)
+		if c.finding.Kind == "agent-leftover" {
+			index.add(c.finding.File, i)
+			if !strings.Contains(base, ".") {
+				continue
+			}
+		}
 		index.add(base, i)
 		if strings.Contains(base, " ") {
 			index.add(strings.ReplaceAll(base, " ", "%20"), i)
@@ -266,7 +276,7 @@ func dropReferenced(dir string, files []string, cands []junkCandidate) []junkCan
 			continue
 		}
 		index.match(raw, func(i int) {
-			if cands[i].finding.File != rel {
+			if cands[i].finding.File != rel && (tracked[rel] || !cands[i].trackedRefs) {
 				referenced[i] = true
 			}
 		})
@@ -347,7 +357,10 @@ func ScanJunk(cwd string) (JunkScanResult, error) {
 	cands := []junkCandidate{}
 	mods := map[string]time.Time{}
 	for _, rel := range files {
-		if _, hit := classifyJunk(rel, 1, exists); !hit && !strings.EqualFold(path.Ext(rel), ".md") {
+		_, hit := classifyJunk(rel, 1, exists)
+		neverCommitted := len(tracked) > 0 && !tracked[rel] && !strings.HasPrefix(rel, agentScratchDir+"/") &&
+			!strings.HasPrefix(path.Base(rel), ".") && !junkKeepDirRe.MatchString(rel)
+		if !hit && !neverCommitted && !strings.EqualFold(path.Ext(rel), ".md") {
 			continue
 		}
 		if editing[rel] || matchesKeep(rel, keep) {
@@ -360,10 +373,21 @@ func ScanJunk(cwd string) (JunkScanResult, error) {
 		if c, ok := classifyJunk(rel, info.Size(), exists); ok {
 			cands = append(cands, c)
 			mods[rel] = info.ModTime()
+		} else if neverCommitted {
+			cands = append(cands, junkCandidate{
+				finding: JunkFinding{File: rel, Kind: "never-committed", Tier: JunkTierReview, Bytes: info.Size(), Reason: "Never committed, and no committed file mentions it"},
+				minAge:  junkNoteMinAgeDays, needRef: true, trackedRefs: true,
+			})
+			mods[rel] = info.ModTime()
 		}
 	}
+	leftovers, newest := scanAgentLeftovers(dir, tracked, keep)
+	cands = append(cands, leftovers...)
+	for rel, at := range newest {
+		mods[rel] = at
+	}
 
-	cands = dropReferenced(dir, files, cands)
+	cands = dropReferenced(dir, files, tracked, cands)
 	committed := []string{}
 	for _, c := range cands {
 		if tracked[c.finding.File] {
@@ -424,6 +448,8 @@ func (r JunkScanResult) Summary() string {
 
 func FormatBytes(n int64) string {
 	switch {
+	case n >= 1024*1024*1024:
+		return fmt.Sprintf("%.1f GB", float64(n)/(1024*1024*1024))
 	case n >= 1024*1024:
 		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
 	case n >= 1024:
@@ -458,6 +484,9 @@ func moveFile(src, dst string) error {
 	info, err := os.Stat(src)
 	if err != nil {
 		return err
+	}
+	if info.IsDir() {
+		return fmt.Errorf("%s is a folder that can't be moved to %s in one step, so it was left alone", src, filepath.Dir(dst))
 	}
 	in, err := os.Open(src)
 	if err != nil {
@@ -510,6 +539,9 @@ func CleanJunk(cwd string, paths []string) (CleanResult, error) {
 		f, ok := found[rel]
 		if !ok {
 			return res, fmt.Errorf("%q is not in the junk list, so nothing was moved. Run `farmwork clean` to see the list", p)
+		}
+		if f.Kind == junkKindWorktree {
+			return res, fmt.Errorf("%q is a git worktree, so nothing was moved. Check its branch, then run `git worktree remove %s`", p, rel)
 		}
 		if !seen[rel] {
 			seen[rel] = true
@@ -584,7 +616,7 @@ func RestoreJunk(cwd, id string) (RestoreResult, error) {
 	}
 	for _, rel := range manifest.Files {
 		src, dst := filepath.Join(batch, "files", rel), filepath.Join(dir, rel)
-		if !IsFile(src) {
+		if !PathExists(src) {
 			continue
 		}
 		if _, err := os.Lstat(dst); err == nil || !IsWithinRoot(dir, dst) {

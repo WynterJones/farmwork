@@ -203,3 +203,61 @@ func TestForcedInitKeepsCleanConfig(t *testing.T) {
 		t.Fatalf("keep list lost after forced init: %+v", m)
 	}
 }
+
+func TestScanJunkFindsNeverCommittedFilesAndAgentLeftovers(t *testing.T) {
+	dir := junkRepo(t, map[string]string{
+		".gitignore": ".farmwork/\n", "README.md": "see used.png and .farmwork/evidence and old work in run", "src/app.js": "code",
+	}, 60)
+	old := time.Now().AddDate(0, 0, -40)
+	write := func(rel string, at time.Time) {
+		p := filepath.Join(dir, rel)
+		writeFile(t, p, "chart.png used.png")
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, rel := range []string{"docs/chart.png", "docs/make_chart.py", "used.png", "public/logo.png", ".env.local",
+		".farmwork/run/a.log", ".farmwork/run/node_modules/x/i.js", ".farmwork/export.csv", ".farmwork/evidence/a.txt", ".farmwork/active/old.txt"} {
+		write(rel, old)
+	}
+	write("new.py", time.Now())
+	write(".farmwork/active/new.txt", time.Now())
+	write(".farmwork/run/node_modules/x/fresh.js", time.Now())
+	runGitTest(t, dir, "worktree", "add", "-q", ".farmwork/tree", "-b", "side")
+	for _, rel := range []string{".farmwork/tree/.git", ".farmwork/tree/.gitignore", ".farmwork/tree/README.md", ".farmwork/tree/src/app.js"} {
+		if err := os.Chtimes(filepath.Join(dir, rel), old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := scanJunk(t, dir)
+	want := map[string]string{
+		"docs/chart.png": "never-committed", "docs/make_chart.py": "never-committed",
+		".farmwork/run": "agent-leftover", ".farmwork/export.csv": "agent-leftover", ".farmwork/tree": "worktree",
+	}
+	for f, kind := range want {
+		if got[f].Kind != kind || got[f].Tier != core.JunkTierReview {
+			t.Errorf("%s: want %s for review, got %+v", f, kind, got[f])
+		}
+	}
+	for f := range got {
+		if want[f] == "" {
+			t.Errorf("should have been left alone: %s", f)
+		}
+	}
+
+	if _, err := core.CleanJunk(dir, []string{".farmwork/run", ".farmwork/tree"}); err == nil || !strings.Contains(err.Error(), "git worktree remove") {
+		t.Fatalf("a worktree must be refused: %v", err)
+	}
+	if !core.PathExists(filepath.Join(dir, ".farmwork/run/a.log")) {
+		t.Fatal("a refused cleanup must not move anything")
+	}
+	res, err := core.CleanJunk(dir, []string{".farmwork/run/", "docs/chart.png"})
+	if err != nil || len(res.Moved) != 2 || core.PathExists(filepath.Join(dir, ".farmwork/run")) {
+		t.Fatalf("folder was not moved: %+v %v", res, err)
+	}
+	back, err := core.RestoreJunk(dir, "")
+	if err != nil || len(back.Restored) != 2 || !core.PathExists(filepath.Join(dir, ".farmwork/run/node_modules/x/i.js")) {
+		t.Fatalf("folder was not restored: %+v %v", back, err)
+	}
+}
