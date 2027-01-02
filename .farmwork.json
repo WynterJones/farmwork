@@ -1,24 +1,26 @@
 {
-  "version": "3.3.0",
-  "name": "farmwork",
-  "stack": "mcp-node",
-  "packageManager": "npm",
   "commands": {
-    "test": "npm run test",
     "build": "npm run build",
-    "lint": "npm run lint"
+    "lint": "npm run lint",
+    "test": "npm run test"
   },
   "lastGates": {
-    "date": "2026-12-02",
-    "commitSha": "144d98c",
-    "allPassed": true,
+    "date": "2027-01-01",
+    "commitSha": "a276b9d",
+    "allPassed": false,
+    "anyTimedOut": false,
+    "timedOutGates": [],
     "ranCount": 4,
-    "passedCount": 4,
+    "passedCount": 3,
     "gates": {
-      "lint": "passed",
-      "test": "passed",
       "build": "passed",
-      "security": "passed"
+      "lint": "passed",
+      "security": "passed",
+      "test": "failed"
     }
-  }
+  },
+  "name": "farmwork",
+  "packageManager": "npm",
+  "stack": "mcp-node",
+  "version": "3.4.0"
 }
